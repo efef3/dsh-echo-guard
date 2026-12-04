@@ -1,0 +1,34 @@
+- insert:
+    - id: echo-guard
+      name: dsh-echo-guard
+      # 要读 agent.session，所以等 agents 服务就绪
+      inject: [ agents ]
+      config:
+        enabled: true
+
+        # 哪些词算「收束词灌水」。中文常见这两个；英文可以写 ["OK", "let me go", "alright"]。
+        # 计数算全部（「好像」里的「好」也算），删除只删单独成句的那一个。
+        fillers:
+          - "好"
+          - "嗯"
+
+        # 一段思考里这些词合计 ≥ 这个数就动手
+        burstMinCount: 5
+
+        # 删完在历史里留的那一行，可配：
+        #   "⟪已整理⟫"      看得见（默认）
+        #   ""              完全不留（不建议）
+        #   "\u200B\u200B\u200B"  看不见，但按码点查得到
+        receipt: "⟪已整理⟫"
+
+        # 删完剩下的字数不到原来的这个比例就放弃（防止整段都是收束词时被删空）
+        stripMinKeepRatio: 0.2
+
+        # 只对这些会话生效（空 = 全部）。填会话 id 的片段。
+        onlySessions: []
+
+        # 先观察：true 时只写日志、不改历史。建议先跑一天。
+        dryRun: true
+
+        # 日志（会话标签 + 每次命中一条）
+        # debugFile: "./echo-guard.log"
