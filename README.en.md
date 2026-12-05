@@ -36,7 +36,7 @@ From npm:
 pnpm add dsh-echo-guard
 ```
 
-Or install it from the DSH plugin manager with the spec `dsh-echo-guard@^0.1.0`.
+Or install it from the DSH plugin manager with the spec `dsh-echo-guard@^0.2.0`.
 
 For local development use `link:`: add a `link:` dependency to the profile's `package.json` and include it in `dsh.profile.bundles`.
 
@@ -45,13 +45,39 @@ Configure via `cordis.patch.yml`. **Start with `dryRun: true`** for a day.
 ## Fillers
 
 ```yaml
-fillers: ["好", "嗯"]           # Chinese
-fillers: ["OK", "let me go"]    # English, case-insensitive
+fillers: ["好", "嗯", "OK", "let me go"]   # two Chinese, two English — default since 0.2.1
 ```
 
 - **Counting** includes occurrences inside words (`好` inside `好像`, `OK` inside `Okay`).
 - **Deletion** only removes standalone ones: preceded by a non-word char, followed by punctuation/space/EOL.
 - CJK uses character boundaries, Latin uses alphanumeric boundaries; multi-word phrases are removed whole.
+- Drop a word from `fillers` to stop treating it as filler.
+
+### Per-word thresholds (0.2.0)
+
+```yaml
+fillers: ["好", "嗯", "OK", "let me go"]
+fillerMinCounts:
+  "好": 5
+  "嗯": 3
+  "OK": 5
+  "let me go": 3
+burstMinCount: 5      # fallback for words without their own threshold
+```
+
+Each word is counted and judged on its own; they never add up. `好` ×4 + `嗯` ×2 is **not** a hit, because neither reached its line. If only one word crosses, only that word is removed.
+
+## Manual pass: clear the last turn (0.2.0)
+
+The automatic pass waits for the count. `/strip-last` clears the previous turn right now, in the session you type it in. Other processes (a phone UI, a bot) can drop a request file instead; the plugin writes `.result.json` back.
+
+```yaml
+manual:
+  enabled: true
+  requestFile: "C:\\Users\\you\\.dsh\\strip-last.json"   # omit = slash command only
+```
+
+Three boundaries: only the **most recent pure-reasoning step**; never a tool-call step; and **never the turn that is currently running** — replacing a message that is still streaming would orphan its tool result and break the transcript.
 
 ## Receipt
 
@@ -70,7 +96,7 @@ Hence the threshold of 5, aimed at the "one per sentence" drift.
 
 ## Version and testing
 
-**Version 0.1.0.**
+**Version 0.2.1.** (0.1.0 → 0.2.0: per-word thresholds; manual `/strip-last` and request-file entry. 0.2.0 → 0.2.1: `OK` and `let me go` added to the default filler list.)
 
 Verified on 2026-12-05 with:
 

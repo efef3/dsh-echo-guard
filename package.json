@@ -1,6 +1,6 @@
 {
   "name": "dsh-echo-guard",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "Strips filler-word bursts out of the model-visible reasoning history — only standalone occurrences, everything else verbatim. DSH plugin.",
   "type": "module",
   "main": "lib/index.mjs",

@@ -1,18 +1,28 @@
 - insert:
     - id: echo-guard
       name: dsh-echo-guard
-      # 要读 agent.session，所以等 agents 服务就绪
-      inject: [ agents ]
+      # agents：要读 agent.session；commands：0.2.0 起的 /strip-last 手动清靠它注册。
+      inject: [ agents, commands ]
       config:
         enabled: true
 
-        # 哪些词算「收束词灌水」。中文常见这两个；英文可以写 ["OK", "let me go", "alright"]。
-        # 计数算全部（「好像」里的「好」也算），删除只删单独成句的那一个。
+        # 哪些词算「收束词灌水」。0.2.1 起默认带中英各两个；不想要的从名单里删掉即可。
+        # 计数算全部（「好像」里的「好」、「Okay」里的「OK」也算），删除只删单独成句的那一个。
         fillers:
           - "好"
           - "嗯"
+          - "OK"
+          - "let me go"
 
-        # 一段思考里这些词合计 ≥ 这个数就动手
+        # 每个词各算各的门槛，不互相凑数。
+        # 例：好 够 5 次才算，嗯 够 3 次就算；「好 4 + 嗯 2」不算命中。
+        fillerMinCounts:
+          "好": 5
+          "嗯": 3
+          "OK": 5
+          "let me go": 3
+
+        # 没在 fillerMinCounts 里单独配的词，用这个数。
         burstMinCount: 5
 
         # 删完在历史里留的那一行，可配：
@@ -30,5 +40,11 @@
         # 先观察：true 时只写日志、不改历史。建议先跑一天。
         dryRun: true
 
-        # 日志（会话标签 + 每次命中一条）
+        # 手动「清上一轮」（0.2.0）：斜杠命令 /strip-last 一直挂着；
+        # 要给别的进程（比如手机上的门）用，就填一个请求文件的绝对路径。
+        manual:
+          enabled: true
+          # requestFile: "C:\\Users\\you\\.dsh\\strip-last.json"
+
+        # 日志（每次命中一条）
         # debugFile: "./echo-guard.log"
