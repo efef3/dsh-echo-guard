@@ -1,5 +1,8 @@
 # dsh-echo-guard
 
+[![npm](https://img.shields.io/npm/v/dsh-echo-guard)](https://www.npmjs.com/package/dsh-echo-guard)
+[![license](https://img.shields.io/npm/l/dsh-echo-guard)](./LICENSE)
+
 一个 DeepSeek Harness（DSH）插件：把「收束词灌水」从**模型可见的思考历史**里删掉，其余一个字不动。
 
 ## 它治什么
@@ -29,11 +32,15 @@
 
 ## 装法
 
+从 npm 装：
+
 ```bash
-pnpm add link:/path/to/dsh-echo-guard
+pnpm add dsh-echo-guard
 ```
 
-在 profile 的 `package.json` 里加一条 `link:` 依赖，并把它加进 `dsh.profile.bundles`。
+在 DSH 的插件管理器里装也行，spec 写 `dsh-echo-guard@^0.1.0`。
+
+本地改代码时用 `link:`：在 profile 的 `package.json` 里加一条 `link:` 依赖，并把它加进 `dsh.profile.bundles`。
 
 配置见 `cordis.patch.yml`。
 
