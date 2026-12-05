@@ -1,10 +1,16 @@
 // 核心逻辑的单测：不依赖宿主，直接跑 node --test。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_FILLERS, countFillers, stripFillers, standalonePattern, isCJKWord } from '../lib/core.mjs'
+import { DEFAULT_FILLERS, countFillers, countPerWord, stripFillers, standalonePattern, isCJKWord, findBurst } from '../lib/core.mjs'
 
 test('词表默认值', () => {
-  assert.deepEqual(DEFAULT_FILLERS, ['好', '嗯'])
+  assert.deepEqual(DEFAULT_FILLERS, ['好', '嗯', 'OK', 'let me go'])
+})
+
+test('英文默认词也能单独清', () => {
+  const r = stripFillers('OK. OK. OK. let me go. let me go. let me go.', ['OK', 'let me go'])
+  assert.equal(r.removed, 6)
+  assert.equal(r.text.trim(), '')
 })
 
 test('CJK 判定', () => {
@@ -66,4 +72,40 @@ test('standalonePattern 只匹配独立的词', () => {
   const re = standalonePattern('好')
   assert.equal(re.test('好。'), true)
   assert.equal(re.test('好像'), false)
+})
+
+test('每个词分开计数', () => {
+  const c = countPerWord('好。嗯。好像。嗯哼。', ['好', '嗯'])
+  assert.equal(c['好'], 2) // 单独 + 好像
+  assert.equal(c['嗯'], 2) // 单独 + 嗯哼
+})
+
+test('门槛分开算：好 4 + 嗯 2 不算命中', () => {
+  const r = findBurst('好。好。好。好。嗯。嗯。', ['好', '嗯'], { minCounts: { 好: 5, 嗯: 3 }, minCount: 5 })
+  assert.equal(r, null)
+})
+
+test('门槛分开算：好 够 5 就命中，只算好', () => {
+  const r = findBurst('好。好。好。好。好。嗯。', ['好', '嗯'], { minCounts: { 好: 5, 嗯: 3 }, minCount: 5 })
+  assert.deepEqual(r.words, ['好'])
+  assert.equal(r.count, 5)
+})
+
+test('门槛分开算：嗯 够 3 就命中，只删嗯', () => {
+  const r = findBurst('好。好。嗯。嗯。嗯。', ['好', '嗯'], { minCounts: { 好: 5, 嗯: 3 }, minCount: 5 })
+  assert.deepEqual(r.words, ['嗯'])
+  const s = stripFillers('好。好。嗯。嗯。嗯。', r.words)
+  assert.equal(s.removed, 3)
+  assert.ok(s.text.includes('好'))
+})
+
+test('门槛分开算：两个都够就两个都删', () => {
+  const r = findBurst('好。好。好。好。好。嗯。嗯。嗯。', ['好', '嗯'], { minCounts: { 好: 5, 嗯: 3 }, minCount: 5 })
+  assert.deepEqual(r.words, ['好', '嗯'])
+  assert.equal(r.count, 8)
+})
+
+test('没配 minCounts 时用统一的 minCount', () => {
+  const r = findBurst('好。好。好。', ['好'], { minCount: 3 })
+  assert.deepEqual(r.words, ['好'])
 })
