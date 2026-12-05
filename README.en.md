@@ -132,9 +132,23 @@ replaceRole: "assistant"   # default "user"; only with the host patch
 
 The default is `replaceRole: "user"`: the plugin works anywhere, with the authorship caveat above. If that's a dealbreaker, don't install it — or use `/strip-last` manually and read the result yourself.
 
+## Which layer this changes (a trade-off)
+
+Comparable plugins — the ones that fold repeated reasoning, or cut a loop mid-stream — stay in the plugin layer and use the host's own APIs. To keep authorship, this one goes into the host's `app.asar`: two checks, 11 `if` conditions, same-length rewrite.
+
+What that buys is exactly one thing: a stripped reasoning block is still signed as the assistant's own, not as something the user said. Without it a plugin can only write the replacement as `user`, and the model reads it as user speech on the next turn.
+
+The costs are stated up front:
+
+- **It follows the DSH version.** An upgrade restores the original `app.asar` and the patch must be re-applied; if the `if` shapes change, `tools/patch-host.mjs` refuses to write when the count doesn't match.
+- **From the outside, editing a packaged file looks like the same move malware makes.** The only thing separating the two is open source + a reproducible script + a rollback path. So the exact lines are written down here rather than hidden.
+- It still works without the patch — the authorship just changes (`replaceRole: "user"`).
+
+In one line: this is our trade-off, not a claim that we are cleverer.
+
 ## Version and testing
 
-**Version 0.3.0.** (0.1.0 → 0.2.0: per-word thresholds; manual `/strip-last` and request-file entry. 0.2.0 → 0.2.1: `OK` and `let me go` added to the default filler list. 0.2.1 → 0.3.0: configurable `replaceRole`; with the host patch, replacements can be written back as `assistant`, so authorship is preserved. Ships `tools/patch-host.mjs`.)
+**Version 0.3.1.** (0.1.0 → 0.2.0: per-word thresholds; manual `/strip-last` and request-file entry. 0.2.0 → 0.2.1: `OK` and `let me go` added to the default filler list. 0.2.1 → 0.3.0: configurable `replaceRole`; with the host patch, replacements can be written back as `assistant`, so authorship is preserved. Ships `tools/patch-host.mjs`. 0.3.0 → 0.3.1: with the assistant role, the stripped reasoning goes into a `reasoning` block and the spoken text into a `text` block, so the UI no longer reads the reasoning as the message body.)
 
 Verified on 2026-12-05 with:
 
