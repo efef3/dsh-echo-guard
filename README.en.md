@@ -94,9 +94,47 @@ Three boundaries: only the **most recent pure-reasoning step**; never a tool-cal
 Hence the threshold of 5, aimed at the "one per sentence" drift.
 
 
+## Authorship: replacements are recorded as "the user said it" (fixable since 0.3.0)
+
+Stock DSH only lets a plugin write replacement messages as `user`. So a reasoning block with characters stripped turns into a **user turn** in the history — on the next request the model reads it as something *you* said, not as its own thinking.
+
+This can't be worked around inside the plugin: both checks live in the host, and writing `assistant` is rejected outright (`assistant/message … lacks an identified message`, `does not match an open turn and step`).
+
+### With a host patch
+
+Loosen those two checks and the plugin can write replacements as `assistant`: the characters are gone, the speaker is still the same. This repo ships `tools/patch-host.mjs`, which does a **same-length** binary edit — only the `if` conditions change, so the file size and every offset stay identical.
+
+```bash
+# List only. Expect 11 sites.
+node tools/patch-host.mjs "<install>\resources\app.asar"
+
+# Write, once the count matches. It backs up to app.asar.orig-<timestamp> first.
+node tools/patch-host.mjs "<install>\resources\app.asar" --write
+```
+
+Two checks, 11 conditions in total:
+
+| Check | Sites |
+| --- | --- |
+| `assistant/message embeds its source stream and cannot carry sourceEventSeqs` | 5 |
+| `does not match an open turn and step` | 6 |
+
+- If the count doesn't match, **don't write**: the DSH version changed and the `if` shapes may have too.
+- Restart DSH, then set `replaceRole: "assistant"` in the config.
+- **A DSH update restores the original app.asar** and the patch is gone. The symptom is an error when the plugin writes, with the history untouched — the session is not damaged, stripping just stops. Re-apply after upgrading.
+- To roll back, copy `app.asar.orig-<timestamp>` back.
+
+```yaml
+replaceRole: "assistant"   # default "user"; only with the host patch
+```
+
+### Without the patch
+
+The default is `replaceRole: "user"`: the plugin works anywhere, with the authorship caveat above. If that's a dealbreaker, don't install it — or use `/strip-last` manually and read the result yourself.
+
 ## Version and testing
 
-**Version 0.2.1.** (0.1.0 → 0.2.0: per-word thresholds; manual `/strip-last` and request-file entry. 0.2.0 → 0.2.1: `OK` and `let me go` added to the default filler list.)
+**Version 0.3.0.** (0.1.0 → 0.2.0: per-word thresholds; manual `/strip-last` and request-file entry. 0.2.0 → 0.2.1: `OK` and `let me go` added to the default filler list. 0.2.1 → 0.3.0: configurable `replaceRole`; with the host patch, replacements can be written back as `assistant`, so authorship is preserved. Ships `tools/patch-host.mjs`.)
 
 Verified on 2026-12-05 with:
 

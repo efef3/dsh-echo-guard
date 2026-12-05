@@ -112,9 +112,47 @@ manual:
 所以阈值定在 5，专抓「一句一个」的分散型；整段复读交给折叠和急停阀。
 
 
+## 署名：替换消息写成了“用户说的”（0.3.0 起可改）
+
+原版 DSH 只允许插件把替换消息写成 `user`。于是删过字的思考，在历史里变成一条**用户发言**——模型下一轮读上下文，会把这句当成你说的，而不是它自己说的。
+
+这不是插件能绕过去的：两道校验在宿主里，写 `assistant` 会被直接拒（`assistant/message … lacks an identified message`、`does not match an open turn and step`）。
+
+### 打了补丁之后
+
+宿主松开那两处校验，插件就能把替换消息写成 `assistant`：字删了，说话的人还是原来那个。仓库里带 `tools/patch-host.mjs`，做的是**同长度**二进制改写——只动 `if` 条件，文件大小和所有偏移都不变。
+
+```bash
+# 先只列，别写。正常应该找到 11 处。
+node tools/patch-host.mjs "C:\Program Files\DeepSeek Harness\resources\app.asar"
+
+# 确认数目对得上再写。写之前自动备份成 app.asar.orig-<时间戳>。
+node tools/patch-host.mjs "C:\Program Files\DeepSeek Harness\resources\app.asar" --write
+```
+
+要放开的就两句话，一共 11 个条件：
+
+| 校验 | 处数 |
+| --- | --- |
+| `assistant/message embeds its source stream and cannot carry sourceEventSeqs` | 5 |
+| `does not match an open turn and step` | 6 |
+
+- 找到的数目对不上就**别写**：说明 DSH 版本变了，`if` 的形状可能也变了，照错的位置改会把宿主改坏。
+- 改完重启 DSH，再把配置里的 `replaceRole` 改成 `"assistant"`。
+- **升级 DSH 会把 app.asar 换回原版**，补丁就没了。表现是插件写 assistant 时报错、历史一个字不动——不会把会话弄坏，只是删字停摆。升级完重打一次。
+- 要退：把 `app.asar.orig-<时间戳>` 复制回去。
+
+```yaml
+replaceRole: "assistant"   # 默认 "user"；打了宿主补丁才用这个
+```
+
+### 不打补丁的时候
+
+默认 `replaceRole: "user"`，在别的机器上照常能用，代价就是上面说的署名问题。接受不了就别装；或者只用 `/strip-last` 手动清，清完自己看一眼。
+
 ## 版本与验证
 
-**版本 0.2.1。**（0.1.0 → 0.2.0：每个词各算各的门槛；新增手动清上一轮 `/strip-last` 和请求文件入口。0.2.0 → 0.2.1：默认词表加上 `OK`、`let me go`。）
+**版本 0.3.0。**（0.1.0 → 0.2.0：每个词各算各的门槛；新增手动清上一轮 `/strip-last` 和请求文件入口。0.2.0 → 0.2.1：默认词表加上 `OK`、`let me go`。0.2.1 → 0.3.0：`replaceRole` 可配，配合宿主补丁能把替换消息写回 `assistant`，署名不再变；附 `tools/patch-host.mjs`。）
 
 在以下环境实测通过（2026-12-05）：
 
