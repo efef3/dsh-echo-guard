@@ -1,5 +1,8 @@
 # dsh-echo-guard
 
+[![npm](https://img.shields.io/npm/v/dsh-echo-guard)](https://www.npmjs.com/package/dsh-echo-guard)
+[![license](https://img.shields.io/npm/l/dsh-echo-guard)](./LICENSE)
+
 A DeepSeek Harness (DSH) plugin that removes filler-word flooding from the **model-visible reasoning history** — and leaves everything else verbatim.
 
 ## What it treats
@@ -27,11 +30,15 @@ The event log is never modified, so "what the model remembers" and "what the log
 
 ## Install
 
+From npm:
+
 ```bash
-pnpm add link:/path/to/dsh-echo-guard
+pnpm add dsh-echo-guard
 ```
 
-Add a `link:` dependency to the profile's `package.json` and include it in `dsh.profile.bundles`.
+Or install it from the DSH plugin manager with the spec `dsh-echo-guard@^0.1.0`.
+
+For local development use `link:`: add a `link:` dependency to the profile's `package.json` and include it in `dsh.profile.bundles`.
 
 Configure via `cordis.patch.yml`. **Start with `dryRun: true`** for a day.
 
