@@ -13,6 +13,8 @@ That is not the model getting worse. It is **over-confirmation under pressure**:
 
 Worse, DSH sends historical `reasoning` blocks back upstream, so the loop is not confined to that one step: it stays in context and replays every step, every turn.
 
+**Where it shows up most**: a pile of closing words in one reasoning block is mostly a long-session, heavy-revision pattern. Chat agents hit it first (an emotional night can reach 150 occurrences per 1,000 characters); long-running coding agents get it too, at lower density — one measured coding agent showed 0.7 per 1,000 characters across 12,000 reasoning steps, with 2.5% of steps at five or more. So it is not chat-only; chat just reaches the threshold first.
+
 ## What it does
 
 When filler words appear ≥ N times (default 5) in one reasoning block:
