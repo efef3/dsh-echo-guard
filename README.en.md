@@ -92,7 +92,7 @@ The default moved to zero-width because a visible marker inside the reasoning re
 The two can be installed together without fighting over the same step:
 
 1. **Different steps**: this one only touches pure reasoning steps with no tool calls; `thinking-guard` handles whole-block repetition and steps with tool calls.
-2. **Same authorship**: set `replaceRole: "assistant"` on both (requires the host patch). Characters are gone, the speaker is still the assistant.
+2. **Authorship**: this plugin sets `replaceRole: "assistant"` (requires the host patch), so the characters are gone and the words are still the assistant's. Upstream `thinking-guard` still writes `user` — it has not done this; steps it folds are read by the model as something the user said.
 3. **Check before writing**: since 0.4.0 this plugin confirms the step is still on `surface` and skips it if the other one already replaced it. The other side has the same check.
 4. **Receipts don't stack**: both default to zero-width, so you never get two visible lines. If you make one visible, leave the other alone.
 5. **Telling them apart**: replacement ids start with `echo-guard-` or `thinking-guard-rewrite-`.
