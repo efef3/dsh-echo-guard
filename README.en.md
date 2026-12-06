@@ -63,6 +63,11 @@ fillers: ["好", "嗯", "OK", "let me go"]   # two Chinese, two English — defa
 - CJK uses character boundaries, Latin uses alphanumeric boundaries; multi-word phrases are removed whole.
 - Drop a word from `fillers` to stop treating it as filler.
 
+**Two exemptions (since 0.5.0):**
+
+- **Anything inside 「…」 is never deleted.** That is candidate wording — the model drafting how to say something (`「嗯。」`, `用「好」不好`), not a closing tic. Removing it edits the sentence under consideration. Measured: 138 such candidates in one long session, previously wiped whole.
+- **`嗯，` followed by content is kept.** It is an opening beat, not an empty repeat (`嗯，这句好。`). `嗯。嗯。嗯。` is still deleted.
+
 ### Per-word thresholds (0.2.0)
 
 ```yaml
@@ -195,7 +200,7 @@ Counts whether the code points are still at the start of replacement messages. I
 
 ## Version and testing
 
-**Version 0.4.3.** (0.1.0 → 0.2.0: per-word thresholds; manual `/strip-last` and request-file entry. 0.2.0 → 0.2.1: `OK` and `let me go` added to the default filler list. 0.2.1 → 0.3.0: configurable `replaceRole`; with the host patch, replacements can be written back as `assistant`, so authorship is preserved. Ships `tools/patch-host.mjs`. 0.3.0 → 0.3.1: with the assistant role, the stripped reasoning goes into a `reasoning` block and the spoken text into a `text` block. 0.3.1 → 0.4.0: fall back to `user` when the host rejects an `assistant` write; skip a step another plugin already replaced; ship `tools/check-receipt.mjs`. 0.4.0 → 0.4.1: the default receipt is zero-width and sits flush against the text. 0.4.1 → 0.4.2: README gains the "next to thinking-guard" and "notes for plugin authors" sections, and states that upstream `thinking-guard` still writes `user`. 0.4.2 → 0.4.3: notes that pressing the manual pass while a turn is running is refused, and why.)
+**Version 0.5.0.** (0.1.0 → 0.2.0: per-word thresholds; manual `/strip-last` and request-file entry. 0.2.0 → 0.2.1: `OK` and `let me go` added to the default filler list. 0.2.1 → 0.3.0: configurable `replaceRole`; with the host patch, replacements can be written back as `assistant`, so authorship is preserved. Ships `tools/patch-host.mjs`. 0.3.0 → 0.3.1: with the assistant role, the stripped reasoning goes into a `reasoning` block and the spoken text into a `text` block. 0.3.1 → 0.4.0: fall back to `user` when the host rejects an `assistant` write; skip a step another plugin already replaced; ship `tools/check-receipt.mjs`. 0.4.0 → 0.4.1: the default receipt is zero-width and sits flush against the text. 0.4.1 → 0.4.2: README gains the "next to thinking-guard" and "notes for plugin authors" sections, and states that upstream `thinking-guard` still writes `user`. 0.4.2 → 0.4.3: notes that pressing the manual pass while a turn is running is refused, and why. 0.4.3 → 0.5.0: two exemptions (quoted 「…」 is never deleted; `嗯，` followed by content is kept) and a one-line startup self-check in the log.)
 
 Verified on 2026-12-05 with:
 
