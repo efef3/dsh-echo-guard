@@ -79,6 +79,8 @@ manual:
 
 Three boundaries: only the **most recent pure-reasoning step**; never a tool-call step; and **never the turn that is currently running** — replacing a message that is still streaming would orphan its tool result and break the transcript.
 
+**Pressing it while the model is still thinking is refused on purpose.** The reply is "this step is still running, wait for it to land". It isn't half-finished — doing it then swaps out a live tool call, and when the result comes back it has no matching call, which breaks the whole session beyond repair. Wait for the turn to end; it takes a second.
+
 ## Receipt
 
 - `receipt: "\u200B\u200B\u200B"` — **default since 0.4.1**; invisible but greppable by code point, and it sits flush against the text (no blank line);
@@ -174,7 +176,7 @@ Counts whether the code points are still at the start of replacement messages. I
 
 ## Version and testing
 
-**Version 0.4.1.** (0.1.0 → 0.2.0: per-word thresholds; manual `/strip-last` and request-file entry. 0.2.0 → 0.2.1: `OK` and `let me go` added to the default filler list. 0.2.1 → 0.3.0: configurable `replaceRole`; with the host patch, replacements can be written back as `assistant`, so authorship is preserved. Ships `tools/patch-host.mjs`. 0.3.0 → 0.3.1: with the assistant role, the stripped reasoning goes into a `reasoning` block and the spoken text into a `text` block, so the UI no longer reads the reasoning as the message body. 0.3.1 → 0.4.0: when the host rejects an `assistant` write, fall back to `user` once and stop retrying; skip a step that another plugin has already replaced; ship `tools/check-receipt.mjs`. 0.4.0 → 0.4.1: the default receipt is now zero-width and sits flush against the text; README gains a "running next to thinking-guard" section.)
+**Version 0.4.3.** (0.1.0 → 0.2.0: per-word thresholds; manual `/strip-last` and request-file entry. 0.2.0 → 0.2.1: `OK` and `let me go` added to the default filler list. 0.2.1 → 0.3.0: configurable `replaceRole`; with the host patch, replacements can be written back as `assistant`, so authorship is preserved. Ships `tools/patch-host.mjs`. 0.3.0 → 0.3.1: with the assistant role, the stripped reasoning goes into a `reasoning` block and the spoken text into a `text` block. 0.3.1 → 0.4.0: fall back to `user` when the host rejects an `assistant` write; skip a step another plugin already replaced; ship `tools/check-receipt.mjs`. 0.4.0 → 0.4.1: the default receipt is zero-width and sits flush against the text. 0.4.1 → 0.4.2: README gains the "next to thinking-guard" and "notes for plugin authors" sections, and states that upstream `thinking-guard` still writes `user`. 0.4.2 → 0.4.3: notes that pressing the manual pass while a turn is running is refused, and why.)
 
 Verified on 2026-12-05 with:
 
