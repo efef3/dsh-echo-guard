@@ -109,3 +109,28 @@ test('没配 minCounts 时用统一的 minCount', () => {
   const r = findBurst('好。好。好。', ['好'], { minCount: 3 })
   assert.deepEqual(r.words, ['好'])
 })
+
+test('引号里的「…」不删（候选原话）', () => {
+  const s = stripFillers('可以应一声。\n\n「嗯。」\n\n或者：「在。」', ['好', '嗯'])
+  assert.ok(s.text.includes('「嗯。」'))
+  assert.ok(s.text.includes('「在。」'))
+  assert.equal(s.removed, 0)
+})
+
+test('引号里的“好”不删：用「好」不好', () => {
+  const s = stripFillers('用「好」不好。', ['好', '嗯'])
+  assert.equal(s.text, '用「好」不好。')
+})
+
+test('「嗯，+内容」保留，单独的“嗯。”照删', () => {
+  const keep = stripFillers('嗯，这句好。', ['好', '嗯'])
+  assert.equal(keep.text, '嗯，这句好。')
+  const drop = stripFillers('嗯。嗯。嗯。', ['好', '嗯'])
+  assert.equal(drop.removed, 3)
+})
+
+test('引号外的收束词照删：他说「好的」就行。好。', () => {
+  const s = stripFillers('他说「好的」就行。好。', ['好', '嗯'])
+  assert.equal(s.text, '他说「好的」就行。')
+  assert.equal(s.removed, 1)
+})
