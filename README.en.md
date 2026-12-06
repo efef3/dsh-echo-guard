@@ -81,9 +81,21 @@ Three boundaries: only the **most recent pure-reasoning step**; never a tool-cal
 
 ## Receipt
 
-- `receipt: "⟪已整理⟫"` — visible (default);
-- `receipt: ""` — nothing. **Not recommended**: an invisible edit is a forged history; the reader eventually assumes the text was always there;
-- `receipt: "\u200B\u200B\u200B"` — invisible but greppable by code point.
+- `receipt: "\u200B\u200B\u200B"` — **default since 0.4.1**; invisible but greppable by code point, and it sits flush against the text (no blank line);
+- `receipt: "⟪已整理⟫"` — visible, on its own line;
+- `receipt: ""` — nothing. **Not recommended**: an invisible edit is a forged history; the reader eventually assumes the text was always there.
+
+The default moved to zero-width because a visible marker inside the reasoning reads as noise. When you need to check, `tools/check-receipt.mjs` counts the code points.
+
+## Running it next to thinking-guard
+
+The two can be installed together without fighting over the same step:
+
+1. **Different steps**: this one only touches pure reasoning steps with no tool calls; `thinking-guard` handles whole-block repetition and steps with tool calls.
+2. **Same authorship**: set `replaceRole: "assistant"` on both (requires the host patch). Characters are gone, the speaker is still the assistant.
+3. **Check before writing**: since 0.4.0 this plugin confirms the step is still on `surface` and skips it if the other one already replaced it. The other side has the same check.
+4. **Receipts don't stack**: both default to zero-width, so you never get two visible lines. If you make one visible, leave the other alone.
+5. **Telling them apart**: replacement ids start with `echo-guard-` or `thinking-guard-rewrite-`.
 
 ## Measured on 1000+ real reasoning blocks
 
@@ -162,7 +174,7 @@ Counts whether the code points are still at the start of replacement messages. I
 
 ## Version and testing
 
-**Version 0.4.0.** (0.1.0 → 0.2.0: per-word thresholds; manual `/strip-last` and request-file entry. 0.2.0 → 0.2.1: `OK` and `let me go` added to the default filler list. 0.2.1 → 0.3.0: configurable `replaceRole`; with the host patch, replacements can be written back as `assistant`, so authorship is preserved. Ships `tools/patch-host.mjs`. 0.3.0 → 0.3.1: with the assistant role, the stripped reasoning goes into a `reasoning` block and the spoken text into a `text` block, so the UI no longer reads the reasoning as the message body. 0.3.1 → 0.4.0: when the host rejects an `assistant` write, fall back to `user` once and stop retrying; skip a step that another plugin has already replaced; ship `tools/check-receipt.mjs` to verify the zero-width receipt.)
+**Version 0.4.1.** (0.1.0 → 0.2.0: per-word thresholds; manual `/strip-last` and request-file entry. 0.2.0 → 0.2.1: `OK` and `let me go` added to the default filler list. 0.2.1 → 0.3.0: configurable `replaceRole`; with the host patch, replacements can be written back as `assistant`, so authorship is preserved. Ships `tools/patch-host.mjs`. 0.3.0 → 0.3.1: with the assistant role, the stripped reasoning goes into a `reasoning` block and the spoken text into a `text` block, so the UI no longer reads the reasoning as the message body. 0.3.1 → 0.4.0: when the host rejects an `assistant` write, fall back to `user` once and stop retrying; skip a step that another plugin has already replaced; ship `tools/check-receipt.mjs`. 0.4.0 → 0.4.1: the default receipt is now zero-width and sits flush against the text; README gains a "running next to thinking-guard" section.)
 
 Verified on 2026-12-05 with:
 
