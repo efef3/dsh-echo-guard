@@ -44,6 +44,14 @@ For local development use `link:`: add a `link:` dependency to the profile's `pa
 
 Configure via `cordis.patch.yml`. **Start with `dryRun: true`** for a day.
 
+### If you are going to patch the host, copy it first
+
+Do not try the patch on the installation you are using. Copy the DSH install directory (or at least the whole profile), patch the copy, start it, run one turn; only touch the real one after that works.
+
+And more importantly: **don't let the agent you are chatting with do it itself.** It would be patching the host it is currently running on. If the patch goes wrong, it cannot even run the turn that would roll it back — you are on your own.
+
+(This is learned the hard way: both failures came from editing something that was still running — once replacing a live step, once writing message fields in the wrong place. Either one leaves the session unreadable.)
+
 ## Fillers
 
 ```yaml
