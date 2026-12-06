@@ -196,6 +196,15 @@ Verified on 2026-12-05 with:
 - Steps with tool calls are skipped by design.
 - Tokenizers may swallow invisible characters — measure before using a zero-width receipt.
 
+## Notes for anyone writing a similar plugin
+
+Four things learned the hard way:
+
+1. **Never test a history-rewriting entry point on the session you're working in.** If the turn is still running and a tool result hasn't come back, replacing that step orphans the call and the whole history is broken.
+2. **An `assistant` replacement must carry `message.id` inside `data.message`.** Put it on `data.id` instead and nothing complains at the time, but the session refuses to load on the next open.
+3. **Fill in `turn`, `step`, `stream`, and `usage`.** The host only checks shapes, and rejects when one is missing.
+4. **Verify after writing.** Not by reading the log, not by looking at the UI — decompress the session file and check the message fields.
+
 ## Test
 
 ```bash
