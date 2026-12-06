@@ -152,6 +152,15 @@ Comparable plugins — the ones that fold repeated reasoning, or cut a loop mid-
 
 What that buys is exactly one thing: a stripped reasoning block is still signed as the assistant's own, not as something the user said. Without it a plugin can only write the replacement as `user`, and the model reads it as user speech on the next turn.
 
+**Why it has to be this spot**: the other four routes were tried first.
+
+1. Rewrite history but keep the author — the host only accepts `user` role for replacements; `assistant` is refused.
+2. Rewrite the request — the outgoing object is frozen; assigning throws `TypeError`.
+3. Rewrite generation — the incremental object is frozen too, same wall.
+4. Patch the host but loosen only one check — after authorship, there is a second one: an `assistant` message must belong to an open turn, so replacing older history is still refused.
+
+All four dead ends led here: loosen both, same-length edit.
+
 The costs are stated up front:
 
 - **It follows the DSH version.** An upgrade restores the original `app.asar` and the patch must be re-applied; if the `if` shapes change, `tools/patch-host.mjs` refuses to write when the count doesn't match.
