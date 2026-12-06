@@ -146,9 +146,23 @@ The costs are stated up front:
 
 In one line: this is our trade-off, not a claim that we are cleverer.
 
+## 0.4.0: three small things
+
+**1. Fall back when the host refuses.**
+A DSH upgrade restores the stock `app.asar` and the patch is gone. Previously that write simply failed; now the first rejection switches to writing `user`, keeps the deletion, logs one line, and stops retrying `assistant`. Authorship reverts to "the user said it", but the feature still works.
+
+**2. Skip steps another plugin already replaced.**
+A replaced step is no longer in `surface`. The plugin checks before writing; if it's gone, it moves on, so two plugins can't fight over the same span.
+
+**3. The zero-width receipt can be checked.**
+```bash
+node tools/check-receipt.mjs "<session file>"
+```
+Counts whether the code points are still at the start of replacement messages. If they are, the tokenizer hasn't eaten them. No need to run it every time — once in a while is enough.
+
 ## Version and testing
 
-**Version 0.3.1.** (0.1.0 → 0.2.0: per-word thresholds; manual `/strip-last` and request-file entry. 0.2.0 → 0.2.1: `OK` and `let me go` added to the default filler list. 0.2.1 → 0.3.0: configurable `replaceRole`; with the host patch, replacements can be written back as `assistant`, so authorship is preserved. Ships `tools/patch-host.mjs`. 0.3.0 → 0.3.1: with the assistant role, the stripped reasoning goes into a `reasoning` block and the spoken text into a `text` block, so the UI no longer reads the reasoning as the message body.)
+**Version 0.4.0.** (0.1.0 → 0.2.0: per-word thresholds; manual `/strip-last` and request-file entry. 0.2.0 → 0.2.1: `OK` and `let me go` added to the default filler list. 0.2.1 → 0.3.0: configurable `replaceRole`; with the host patch, replacements can be written back as `assistant`, so authorship is preserved. Ships `tools/patch-host.mjs`. 0.3.0 → 0.3.1: with the assistant role, the stripped reasoning goes into a `reasoning` block and the spoken text into a `text` block, so the UI no longer reads the reasoning as the message body. 0.3.1 → 0.4.0: when the host rejects an `assistant` write, fall back to `user` once and stop retrying; skip a step that another plugin has already replaced; ship `tools/check-receipt.mjs` to verify the zero-width receipt.)
 
 Verified on 2026-12-05 with:
 
