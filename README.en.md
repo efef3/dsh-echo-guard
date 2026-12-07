@@ -292,6 +292,7 @@ So: enable the matching feature on one side only. If you do run both, look for `
 - **Backup first.** It copies `app.asar` to `app.asar.bak-<timestamp>` before writing; rollback is copying that back.
 - **Same-length edits only.** Two `if` conditions and one `throw … return state;`. File size and every offset stay identical; nothing is added, removed or reordered.
 - **Stops when unsure.** If no DSH install is found, or several are found, the script exits and lists the paths instead of guessing.
+- **Only two optional writes, both off by default.** A debug log is written (`fs.appendFileSync`) only when `debugFile` is configured; the request-file bridge listens and writes `.result.json` (`fs.writeFileSync`) only when `manual.requestFile` is configured. With neither set, the plugin writes no files at all, and any path it writes to comes from the user's own config.
 - **No network, no credentials.** It reads local files and writes that one `app.asar`; there are no requests, no keys, and it does not read user data.
 
 If a scanner flags "modifies another program's installation file", these are the facts for the review.
