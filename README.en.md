@@ -5,6 +5,8 @@
 
 A DeepSeek Harness (DSH) plugin that removes filler-word flooding from the **model-visible reasoning history** — and leaves everything else verbatim.
 
+> **Works without touching the host.** By default it only strips filler words: replacements are written back as a user message, fully functional, at the cost that the model may read the stripped reasoning as something the user said. Keeping the authorship (the words are gone, but they are still the assistant's) needs a host patch — see the Authorship section. Without the patch it falls back automatically instead of failing.
+
 ## What it treats
 
 In long sessions, reasoning degrades into stamping: one closing word after every sentence — «好。» «好。» «好。» … until the reasoning holds nothing else and the actual reply never gets written.
