@@ -175,27 +175,28 @@ This can't be worked around inside the plugin: both checks live in the host, and
 
 ### With a host patch
 
-Loosen those two checks and the plugin can write replacements as `assistant`: the characters are gone, the speaker is still the same. This repo ships `tools/patch-host.mjs`, which does a **same-length** binary edit — only the `if` conditions change, so the file size and every offset stay identical.
+Loosen those two checks and the plugin can write replacements as `assistant`: the characters are gone, the speaker is still the same. This repo ships `tools/patch-host.mjs`, which does a **same-length** binary edit — the file size and every offset stay identical.
 
 ```bash
-# List only. Expect 11 sites.
-node tools/patch-host.mjs "<install>\resources\app.asar"
+# List only; the script locates DSH's app.asar by itself.
+node tools/patch-host.mjs
 
-# Write, once the count matches. It backs up to app.asar.orig-<timestamp> first.
-node tools/patch-host.mjs "<install>\resources\app.asar" --write
+# Write once the list looks right. It backs up to app.asar.bak-<timestamp> first.
+node tools/patch-host.mjs --write
 ```
 
-Two checks, 11 conditions in total:
+It patches three things:
 
-| Check | Sites |
+| Patch | What it does |
 | --- | --- |
-| `assistant/message embeds its source stream and cannot carry sourceEventSeqs` | 5 |
-| `does not match an open turn and step` | 6 |
+| assistant role checks (two `if` conditions) | lets the plugin write `assistant` messages, so authorship survives |
+| the token-meter `throw` | makes metering skip messages written outside a step; otherwise compaction fails with `has no matching step/start` |
 
-- If the count doesn't match, **don't write**: the DSH version changed and the `if` shapes may have too.
+- If it finds no DSH, or more than one install, it **exits and lists the paths** so you can name the right one: `node tools/patch-host.mjs "D:\...\resources\app.asar" --write`.
 - Restart DSH, then set `replaceRole: "assistant"` in the config.
-- **A DSH update restores the original app.asar** and the patch is gone. The symptom is an error when the plugin writes, with the history untouched — the session is not damaged, stripping just stops. Re-apply after upgrading.
-- To roll back, copy `app.asar.orig-<timestamp>` back.
+- Verify: run it again without `--write`; it should say the three patches are already in place.
+- **A DSH update restores the original app.asar** and all three patches are gone. The symptom is an error when the plugin writes, with the history untouched — the session is not damaged, stripping just stops. Re-apply after upgrading.
+- To roll back, copy `app.asar.bak-<timestamp>` back.
 
 ```yaml
 replaceRole: "assistant"   # default "user"; only with the host patch
@@ -250,7 +251,7 @@ Before 0.5.8, replacement messages were written outside a step. DSH's token mete
 
 ## Version and testing
 
-**Version 0.5.9.** (0.1.0 → 0.2.0: per-word thresholds; manual `/strip-last` and request-file entry. 0.2.0 → 0.2.1: `OK` and `let me go` added to the default filler list. 0.2.1 → 0.3.0: configurable `replaceRole`; with the host patch, replacements can be written back as `assistant`, so authorship is preserved. Ships `tools/patch-host.mjs`. 0.3.0 → 0.3.1: with the assistant role, the stripped reasoning goes into a `reasoning` block and the spoken text into a `text` block. 0.3.1 → 0.4.0: fall back to `user` when the host rejects an `assistant` write; skip a step another plugin already replaced; ship `tools/check-receipt.mjs`. 0.4.0 → 0.4.1: the default receipt is zero-width and sits flush against the text. 0.4.1 → 0.4.2: README gains the "next to thinking-guard" and "notes for plugin authors" sections, and states that upstream `thinking-guard` still writes `user`. 0.4.2 → 0.4.3: notes that pressing the manual pass while a turn is running is refused, and why. 0.4.3 → 0.5.0: two exemptions (quoted 「…」 is never deleted; `嗯，` followed by content is kept) and a one-line startup self-check in the log. 0.5.0 → 0.5.1: sentence mode `sentenceFillers` (chars that are a closing marker on their own, e.g. 「用。」). 0.5.1 → 0.5.2: optional dedupe and hard stop, both off by default. 0.5.3: steps with tool calls are handled too — settled turns only, replaced together with their tool results. 0.5.4: folding became dedupe — a sentence repeated ≥5 times keeps only its first occurrence; nothing is hidden. 0.5.5: the package ships `lib/core.mjs`, `tools/`, and `LICENSE` again — 0.5.2–0.5.4 tarballs were missing them, which made the plugin fail to load. 0.5.6: the receipt lists how many of each filler were removed, and the command card expands to show the rewritten reasoning. 0.5.7: 嗯/好 standing alone after an em dash are removed together with the dash and the trailing punctuation (`「尾巴的事我记着」——嗯。` → `「尾巴的事我记着」`), instead of leaving a dangling dash. 0.5.8: writes are queued and land only after the step has started — writing an assistant message outside a step made DSH token meter fail compaction with has no matching step/start; the manual pass therefore takes effect on the next step. Historical entries left by older versions cannot be repaired here: use the host patch or a new session. 0.5.9: English filler words follow the same rules as the Chinese ones (a standalone GOOD or a dash-led good., case-insensitive; good point inside a phrase is left alone), and draft lines are capped — both 用： and USE: count, keeping only the last two.)
+**Version 0.5.10.** (0.1.0 → 0.2.0: per-word thresholds; manual `/strip-last` and request-file entry. 0.2.0 → 0.2.1: `OK` and `let me go` added to the default filler list. 0.2.1 → 0.3.0: configurable `replaceRole`; with the host patch, replacements can be written back as `assistant`, so authorship is preserved. Ships `tools/patch-host.mjs`. 0.3.0 → 0.3.1: with the assistant role, the stripped reasoning goes into a `reasoning` block and the spoken text into a `text` block. 0.3.1 → 0.4.0: fall back to `user` when the host rejects an `assistant` write; skip a step another plugin already replaced; ship `tools/check-receipt.mjs`. 0.4.0 → 0.4.1: the default receipt is zero-width and sits flush against the text. 0.4.1 → 0.4.2: README gains the "next to thinking-guard" and "notes for plugin authors" sections, and states that upstream `thinking-guard` still writes `user`. 0.4.2 → 0.4.3: notes that pressing the manual pass while a turn is running is refused, and why. 0.4.3 → 0.5.0: two exemptions (quoted 「…」 is never deleted; `嗯，` followed by content is kept) and a one-line startup self-check in the log. 0.5.0 → 0.5.1: sentence mode `sentenceFillers` (chars that are a closing marker on their own, e.g. 「用。」). 0.5.1 → 0.5.2: optional dedupe and hard stop, both off by default. 0.5.3: steps with tool calls are handled too — settled turns only, replaced together with their tool results. 0.5.4: folding became dedupe — a sentence repeated ≥5 times keeps only its first occurrence; nothing is hidden. 0.5.5: the package ships `lib/core.mjs`, `tools/`, and `LICENSE` again — 0.5.2–0.5.4 tarballs were missing them, which made the plugin fail to load. 0.5.6: the receipt lists how many of each filler were removed, and the command card expands to show the rewritten reasoning. 0.5.7: 嗯/好 standing alone after an em dash are removed together with the dash and the trailing punctuation (`「尾巴的事我记着」——嗯。` → `「尾巴的事我记着」`), instead of leaving a dangling dash. 0.5.8: writes are queued and land only after the step has started — writing an assistant message outside a step made DSH token meter fail compaction with has no matching step/start; the manual pass therefore takes effect on the next step. Historical entries left by older versions cannot be repaired here: use the host patch or a new session. 0.5.9: English filler words follow the same rules as the Chinese ones (a standalone GOOD or a dash-led good., case-insensitive; good point inside a phrase is left alone), and draft lines are capped — both 用： and USE: count, keeping only the last two. 0.5.10: the host patch ships as one command — it locates app.asar, applies all three edits (two for authorship, one for token meter) and self-checks; it stops and asks for a path when no DSH or several installs are found.)
 
 Verified on 2026-12-05 with:
 

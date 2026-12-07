@@ -196,27 +196,28 @@ sentenceFillers: ["用"]
 
 ### 打了补丁之后
 
-宿主松开那两处校验，插件就能把替换消息写成 `assistant`：字删了，说话的人还是原来那个。仓库里带 `tools/patch-host.mjs`，做的是**同长度**二进制改写——只动 `if` 条件，文件大小和所有偏移都不变。
+宿主松开那两处校验，插件就能把替换消息写成 `assistant`：字删了，说话的人还是原来那个。仓库里带 `tools/patch-host.mjs`，做的是**同长度**二进制改写——文件大小和所有偏移都不变。
 
 ```bash
-# 先只列，别写。正常应该找到 11 处。
-node tools/patch-host.mjs "C:\Program Files\DeepSeek Harness\resources\app.asar"
+# 先只列，不改。脚本会自己找 DSH 的 app.asar，把每一处都打出来。
+node tools/patch-host.mjs
 
-# 确认数目对得上再写。写之前自动备份成 app.asar.orig-<时间戳>。
-node tools/patch-host.mjs "C:\Program Files\DeepSeek Harness\resources\app.asar" --write
+# 数目和位置看着对，再写。写之前自动备份成 app.asar.bak-<时间戳>。
+node tools/patch-host.mjs --write
 ```
 
-要放开的就两句话，一共 11 个条件：
+它打三样：
 
-| 校验 | 处数 |
+| 补丁 | 作用 |
 | --- | --- |
-| `assistant/message embeds its source stream and cannot carry sourceEventSeqs` | 5 |
-| `does not match an open turn and step` | 6 |
+| assistant 角色校验（两处 if 条件） | 允许插件写 `assistant` 消息，署名不掉 |
+| token meter 的那句 throw | 让计量跳过「步骤外」的旧消息，否则压缩会报 `has no matching step/start` |
 
-- 找到的数目对不上就**别写**：说明 DSH 版本变了，`if` 的形状可能也变了，照错的位置改会把宿主改坏。
+- 脚本找不到、或者找到不止一个 DSH（比如同时装了练手版），会**直接退出**并把路径列出来，让你自己指定：`node tools/patch-host.mjs "D:\...\resources\app.asar" --write`。
 - 改完重启 DSH，再把配置里的 `replaceRole` 改成 `"assistant"`。
-- **升级 DSH 会把 app.asar 换回原版**，补丁就没了。表现是插件写 assistant 时报错、历史一个字不动——不会把会话弄坏，只是删字停摆。升级完重打一次。
-- 要退：把 `app.asar.orig-<时间戳>` 复制回去。
+- 验证：再跑一次不带 `--write`，应该显示「三处都已经是打过补丁的样子，不用动」。
+- **升级 DSH 会把 app.asar 换回原版**，三处补丁一起没。表现是插件写 assistant 时报错、历史一个字不动——不会把会话弄坏，只是删字停摆。升级完重打一次。
+- 要退：把 `app.asar.bak-<时间戳>` 复制回去。
 
 ```yaml
 replaceRole: "assistant"   # 默认 "user"；打了宿主补丁才用这个
@@ -271,7 +272,7 @@ node tools/check-receipt.mjs "<会话文件>"
 
 ## 版本与验证
 
-**版本 0.5.9。**（0.1.0 → 0.2.0：每个词各算各的门槛；新增手动清上一轮 `/strip-last` 和请求文件入口。0.2.0 → 0.2.1：默认词表加上 `OK`、`let me go`。0.2.1 → 0.3.0：`replaceRole` 可配，配合宿主补丁能把替换消息写回 `assistant`，署名不再变；附 `tools/patch-host.mjs`。0.3.0 → 0.3.1：写 `assistant` 时把「删过字的思考」和「说出口的话」分成两块（`reasoning` / `text`），界面不再把思考当正文念出来。0.3.1 → 0.4.0：写 `assistant` 被拒时自动退回 `user`，并记住不再重试；写入前先看这一步还在不在 surface 上，被别的插件替换过就跳过；附 `tools/check-receipt.mjs` 核零宽回执。0.4.0 → 0.4.1：默认回执改成零宽字符、贴着正文不留空行。0.4.1 → 0.4.2：README 补“跟 thinking-guard 一起装”和“给写同类插件的人”两节，写明 `thinking-guard` 上游仍是 `user`。0.4.2 → 0.4.3：补一句“模型还在想的时候按会被拒”，说明为什么拒。0.4.3 → 0.5.0：两条豁免——引号里的「…」不删、「嗯，+内容」保留；启动时往日志写一行自检（版本／replaceRole／范围／dryRun）。0.5.0 → 0.5.1：句子档 `sentenceFillers`（只删“自己是一个句子”的字，如「用。」）。0.5.1 → 0.5.2：可选的去重与急停（默认关）。0.5.3：带工具调用的步也能处理（只判已结束的轮次，连同工具结果整段替换）。0.5.4：折叠改成去重——同一句重复 ≥5 次只留第一处，不藏整段。0.5.5：打包补齐 `lib/core.mjs`、`tools/`、`LICENSE`（0.5.2–0.5.4 的 npm 包漏了，装上去会起不来）。0.5.6：回执列出每个字各删了几个，命令卡点开能看改完的思考。0.5.7：破折号后面单独成句的「嗯」「好」整段删——连破折号和句末标点一起（`「尾巴的事我记着」——嗯。` → `「尾巴的事我记着」`），不再留半截。0.5.8：写回改成排队，等步骤开始之后再写——以前在步骤外写 assistant，DSH 的 token meter 在压缩重算日志时会报 has no matching step/start；手动清字因此改成下一步生效。旧版攒下的历史记录如果已经让压缩报错，这边修不了，只能打宿主补丁或换会话。0.5.9：英文词按中文的规矩删（整行 GOOD、破折号后面的 good.，不分大小写；good point 这种词组不动）；草稿行封顶（「用：」和「USE:」都认，只留最后两条）。）
+**版本 0.5.10。**（0.1.0 → 0.2.0：每个词各算各的门槛；新增手动清上一轮 `/strip-last` 和请求文件入口。0.2.0 → 0.2.1：默认词表加上 `OK`、`let me go`。0.2.1 → 0.3.0：`replaceRole` 可配，配合宿主补丁能把替换消息写回 `assistant`，署名不再变；附 `tools/patch-host.mjs`。0.3.0 → 0.3.1：写 `assistant` 时把「删过字的思考」和「说出口的话」分成两块（`reasoning` / `text`），界面不再把思考当正文念出来。0.3.1 → 0.4.0：写 `assistant` 被拒时自动退回 `user`，并记住不再重试；写入前先看这一步还在不在 surface 上，被别的插件替换过就跳过；附 `tools/check-receipt.mjs` 核零宽回执。0.4.0 → 0.4.1：默认回执改成零宽字符、贴着正文不留空行。0.4.1 → 0.4.2：README 补“跟 thinking-guard 一起装”和“给写同类插件的人”两节，写明 `thinking-guard` 上游仍是 `user`。0.4.2 → 0.4.3：补一句“模型还在想的时候按会被拒”，说明为什么拒。0.4.3 → 0.5.0：两条豁免——引号里的「…」不删、「嗯，+内容」保留；启动时往日志写一行自检（版本／replaceRole／范围／dryRun）。0.5.0 → 0.5.1：句子档 `sentenceFillers`（只删“自己是一个句子”的字，如「用。」）。0.5.1 → 0.5.2：可选的去重与急停（默认关）。0.5.3：带工具调用的步也能处理（只判已结束的轮次，连同工具结果整段替换）。0.5.4：折叠改成去重——同一句重复 ≥5 次只留第一处，不藏整段。0.5.5：打包补齐 `lib/core.mjs`、`tools/`、`LICENSE`（0.5.2–0.5.4 的 npm 包漏了，装上去会起不来）。0.5.6：回执列出每个字各删了几个，命令卡点开能看改完的思考。0.5.7：破折号后面单独成句的「嗯」「好」整段删——连破折号和句末标点一起（`「尾巴的事我记着」——嗯。` → `「尾巴的事我记着」`），不再留半截。0.5.8：写回改成排队，等步骤开始之后再写——以前在步骤外写 assistant，DSH 的 token meter 在压缩重算日志时会报 has no matching step/start；手动清字因此改成下一步生效。旧版攒下的历史记录如果已经让压缩报错，这边修不了，只能打宿主补丁或换会话。0.5.9：英文词按中文的规矩删（整行 GOOD、破折号后面的 good.，不分大小写；good point 这种词组不动）；草稿行封顶（「用：」和「USE:」都认，只留最后两条）。）
 
 在以下环境实测通过（2026-12-05）：
 
