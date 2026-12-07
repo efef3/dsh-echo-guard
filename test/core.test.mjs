@@ -1,7 +1,7 @@
 // 核心逻辑的单测：不依赖宿主，直接跑 node --test。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_FILLERS, countFillers, countPerWord, stripFillers, standalonePattern, isCJKWord, findBurst, deletionsByFiller, formatStripReport } from '../lib/core.mjs'
+import { DEFAULT_FILLERS, countFillers, countPerWord, stripFillers, standalonePattern, isCJKWord, findBurst, deletionsByFiller, formatStripReport, capDraftLines } from '../lib/core.mjs'
 
 test('词表默认值', () => {
   assert.deepEqual(DEFAULT_FILLERS, ['好', '嗯', 'OK', 'let me go'])
