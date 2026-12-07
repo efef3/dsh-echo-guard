@@ -1,7 +1,7 @@
 // 核心逻辑的单测：不依赖宿主，直接跑 node --test。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_FILLERS, countFillers, countPerWord, stripFillers, standalonePattern, isCJKWord, findBurst } from '../lib/core.mjs'
+import { DEFAULT_FILLERS, countFillers, countPerWord, stripFillers, standalonePattern, isCJKWord, findBurst, deletionsByFiller, formatStripReport } from '../lib/core.mjs'
 
 test('词表默认值', () => {
   assert.deepEqual(DEFAULT_FILLERS, ['好', '嗯', 'OK', 'let me go'])
@@ -177,4 +177,39 @@ test('句子档：和普通词一起命中时都算数', () => {
   assert.equal(hit !== null, true)
   assert.deepEqual(hit.words, ['好'])
   assert.deepEqual(hit.sentenceWords, ['用'])
+})
+
+test('回执明细：每个字各删了几个，词里的不算', () => {
+  const before = '好像是这样。好。好。嗯。嗯。用。'
+  const r = stripFillers(before, ['好', '嗯'], ['用'])
+  const chars = deletionsByFiller(before, r.text, ['好', '嗯', '用'])
+  assert.deepEqual(chars, [['好', 2], ['嗯', 2], ['用', 1]])
+})
+
+test('回执明细：没删的不列', () => {
+  const before = '好像是这样。'
+  const r = stripFillers(before, ['好', '嗯'], [])
+  assert.deepEqual(deletionsByFiller(before, r.text, ['好', '嗯']), [])
+})
+
+test('回执：第一行是明细，换行后面是改后的思考', () => {
+  const text = formatStripReport({ seq: 16455, deleted: 3, chars: [['好', 2], ['嗯', 1]], text: '我试试。' })
+  const lines = text.split('\n')
+  assert.equal(lines[0], '清掉 3 个字：好×2、嗯×1（seq 16455）。原文还在会话日志里。')
+  assert.equal(lines[1], '')
+  assert.equal(lines[2], '改后的思考：')
+  assert.equal(lines[3], '我试试。')
+})
+
+test('回执：思考太长只带前一段，并说明还剩多少', () => {
+  const long = '甲'.repeat(30)
+  const text = formatStripReport({ seq: 1, deleted: 1, chars: [['好', 1]], text: long }, 10)
+  assert.ok(text.startsWith('清掉 1 个字：好×1（seq 1）。'))
+  assert.ok(text.includes('甲'.repeat(10) + '\n…（后面还有 20 字，见会话日志）'))
+})
+
+test('回执：没有可带的思考就只回一行（卡片不展开也不碍事）', () => {
+  const text = formatStripReport({ seq: 7, deleted: 1, chars: [['好', 1]], text: '' })
+  assert.equal(text, '清掉 1 个字：好×1（seq 7）。原文还在会话日志里。')
+  assert.ok(!text.includes('\n'))
 })
