@@ -135,15 +135,18 @@ The criteria here are an independent implementation; the idea was inspired by [w
 
 The host interface used by the hard stop (`agent.cancel` needs `keepInbox`, otherwise queued messages get cleared too; the shape of the stream frames) was verified against that project's implementation.
 
-## Running it next to thinking-guard
+## Running it next to thinking-guard (reread this since 0.5.3)
 
-The two can be installed together without fighting over the same step:
+Before 0.5.3 the split was simple: this one handled reasoning-only steps, that one handled the repeated-sentence folding. **That is no longer true** — 0.5.3 folds steps that carry tool calls too (only on turns that already ended), so both plugins look at the same step now.
 
-1. **Different steps**: this one only touches pure reasoning steps with no tool calls; `thinking-guard` handles whole-block repetition and steps with tool calls.
-2. **Authorship**: this plugin sets `replaceRole: "assistant"` (requires the host patch), so the characters are gone and the words are still the assistant's. Upstream `thinking-guard` still writes `user` — it has not done this; steps it folds are read by the model as something the user said.
-3. **Check before writing**: since 0.4.0 this plugin confirms the step is still on `surface` and skips it if the other one already replaced it. The other side has the same check.
-4. **Receipts don't stack**: both default to zero-width, so you never get two visible lines. If you make one visible, leave the other alone.
-5. **Telling them apart**: replacement ids start with `echo-guard-` or `thinking-guard-rewrite-`.
+They can still coexist, but only with these rules:
+
+1. **Enable folding on one side only.** With both folding, they race for the same message: each checks `stillOnSurface` before writing, but both decide inside the same pre-step, so the second write may hit a node the first one already replaced — either the write fails or you get a duplicate. Keep `echo-guard`'s `fold.enabled` false (stripping only), or turn off folding in `thinking-guard` (`foldSessions`). **Not both.**
+2. **Stripping collides too.** Same guard, same caveat. Prefer one side: this plugin keeps `replaceRole: assistant`, while upstream `thinking-guard` writes `user` — steps it folds or strips read back to the model as "the user said it".
+3. **Receipts do not stack**: both default to zero-width, so you will not see two visible lines. If you make one visible, do not change the other.
+4. **Which plugin wrote it**: message id prefixes `echo-guard-` / `echo-guard-fold-` / `thinking-guard-rewrite-`.
+
+In one line: **the features overlap now; do not expect them to divide the work — pick one as the primary and switch the other's matching feature off.**
 
 ## Measured on 1000+ real reasoning blocks
 
