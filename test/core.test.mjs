@@ -134,3 +134,47 @@ test('引号外的收束词照删：他说「好的」就行。好。', () => {
   assert.equal(s.text, '他说「好的」就行。')
   assert.equal(s.removed, 1)
 })
+
+// ── 句子档：只按“它自己是一个句子”删（0.5.1） ──────────────────────────────
+test('句子档：句末单独的“用。”也删', () => {
+  const r = stripFillers('嗯，这样可以。用。', ['好', '嗯'], ['用'])
+  assert.equal(r.text, '嗯，这样可以。')
+  assert.equal(r.removed, 1)
+})
+
+test('句子档：先删填充词，再判句子（“嗯。用。”两遍都要走）', () => {
+  const r = stripFillers('嗯。用。', ['好', '嗯'], ['用'])
+  assert.equal(r.text, '')
+  assert.equal(r.removed, 2)
+})
+
+test('句子档：草稿标记“用：”不动', () => {
+  const s = '他问洗澡。\n\n用：「去洗，洗完再聊」'
+  const r = stripFillers(s, ['好', '嗯'], ['用'])
+  assert.equal(r.text, s)
+})
+
+test('句子档：动词“用”不动（不用想 / 想了也没用 / 用这个方法）', () => {
+  for (const s of ['这个不用想。', '想了也没用。', '用这个方法。', '我 用 这个。']) {
+    const r = stripFillers(s, ['好', '嗯'], ['用'])
+    assert.equal(r.text, s, s)
+  }
+})
+
+test('句子档：没配就不动，一个字都不删', () => {
+  const r = stripFillers('这样可以。用。', ['好', '嗯'])
+  assert.equal(r.text, '这样可以。用。')
+})
+
+test('句子档：出现一次就命中，不看次数', () => {
+  const hit = findBurst('这样可以。用。', ['好', '嗯'], { sentenceFillers: ['用'] })
+  assert.equal(hit !== null, true)
+  assert.deepEqual(hit.sentenceWords, ['用'])
+})
+
+test('句子档：和普通词一起命中时都算数', () => {
+  const hit = findBurst('好。好。好。好。好。这样可以。用。', ['好', '嗯'], { minCounts: { 好: 5 }, sentenceFillers: ['用'] })
+  assert.equal(hit !== null, true)
+  assert.deepEqual(hit.words, ['好'])
+  assert.deepEqual(hit.sentenceWords, ['用'])
+})
