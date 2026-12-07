@@ -38,7 +38,7 @@ From npm:
 pnpm add dsh-echo-guard
 ```
 
-Or install it from the DSH plugin manager with the spec `dsh-echo-guard@^0.2.0`.
+Or install it from the DSH plugin manager: the spec `dsh-echo-guard` takes the latest, `dsh-echo-guard@^0.5.0` pins it. That goes through **npm**; it is not the same as being listed in DSH-MARKET, which needs a separate PR to `awesome-dsh-plugin`.
 
 For local development use `link:`: add a `link:` dependency to the profile's `package.json` and include it in `dsh.profile.bundles`.
 
@@ -95,6 +95,21 @@ manual:
 Three boundaries: only the **most recent pure-reasoning step**; never a tool-call step; and **never the turn that is currently running** — replacing a message that is still streaming would orphan its tool result and break the transcript.
 
 **Pressing it while the model is still thinking is refused on purpose.** The reply is "this step is still running, wait for it to land". It isn't half-finished — doing it then swaps out a live tool call, and when the result comes back it has no matching call, which breaks the whole session beyond repair. Wait for the turn to end; it takes a second.
+
+### Sentence mode (0.5.1)
+
+Some characters are not particles but a **closing marker wearing a different coat**: the model ends a
+block of reasoning with a lone `用。` ("use that one"). It carries no filler word, but it is the same act
+as `好。`. Do not put it in `fillers` — `用` is a verb, and that would also hit `不用想` or `用这个方法`.
+
+```yaml
+sentenceFillers: ["用"]
+```
+
+The test is **it forms a sentence by itself**: preceded by a sentence end / newline / start, followed by
+a sentence end or the end of the text. So `这样就可以。用。` becomes `这样就可以。`, while the draft marker
+`用：「…」`, `不用想` and `用这个方法` are left alone. This mode ignores counts — one occurrence is
+enough.
 
 ## Receipt
 
