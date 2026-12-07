@@ -283,6 +283,19 @@ Verified on 2026-12-05 with:
 
 So: enable the matching feature on one side only. If you do run both, look for `跳过（已被替换）` in the log — that means they collided.
 
+## Host-patch safety (for security scanners and reviewers)
+
+`tools/patch-host.mjs` and `tools\一键打补丁.cmd` rewrite DSH's installed `app.asar`. The boundaries:
+
+- **User-initiated only.** The plugin itself (`lib/`) never calls the patcher at runtime and never touches the host on its own. Without running it, the plugin still works — replacements are just written as user messages.
+- **List by default.** A plain run only reports what it would change; writing requires `--write` (or double-clicking the `.cmd`).
+- **Backup first.** It copies `app.asar` to `app.asar.bak-<timestamp>` before writing; rollback is copying that back.
+- **Same-length edits only.** Two `if` conditions and one `throw … return state;`. File size and every offset stay identical; nothing is added, removed or reordered.
+- **Stops when unsure.** If no DSH install is found, or several are found, the script exits and lists the paths instead of guessing.
+- **No network, no credentials.** It reads local files and writes that one `app.asar`; there are no requests, no keys, and it does not read user data.
+
+If a scanner flags "modifies another program's installation file", these are the facts for the review.
+
 ## Limitations
 
 - DSH only; built on `session.append` + `surfaceOp`.
