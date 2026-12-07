@@ -54,6 +54,24 @@
         #   "assistant"  要宿主补丁（tools/patch-host.mjs）；字删了，署名还是本人。
         replaceRole: "user"
 
+        # ── 0.5.2 新增两档，默认都关 ──────────────────────────────
+        # 折叠：同一句反复出现时，把整段思考从“可见历史”里折起来（原文在日志里）。
+        # 只碰纯思考步；带工具调用的不碰。默认关，因为它会动历史。
+        fold:
+          enabled: false
+          minRepeats: 5
+          minShare: 0.05
+          minChars: 80
+
+        # 急停：模型还在往外吐的时候发现它打转，直接中止这一轮（agent.cancel）。
+        # 默认关。开了以后会用宿主的 cancel 接口，带 keepInbox 保住排队消息。
+        stop:
+          enabled: false
+          minRepeats: 25
+          minShare: 0.2
+          minChars: 400
+          checkEvery: 200
+
         # 手动「清上一轮」（0.2.0）：斜杠命令 /strip-last 一直挂着；
         # 要给别的进程（比如手机上的门）用，就填一个请求文件的绝对路径。
         manual:

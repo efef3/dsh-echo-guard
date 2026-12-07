@@ -119,6 +119,22 @@ enough.
 
 The default moved to zero-width because a visible marker inside the reasoning reads as noise. When you need to check, `tools/check-receipt.mjs` counts the code points.
 
+## Folding and a hard stop (0.5.2, off by default)
+
+Stripping fixes "it keeps growing". What keeps a model stuck is that **the next turn reads the loop it just wrote**. 0.5.2 adds two optional stages, both off by default.
+
+**Fold** (`fold.enabled`): if one sentence repeats ≥5 times, takes ≥5% of the block's sentences and the block is ≥80 chars, the whole step is replaced in the visible history by a note (count, share, first sentence). The original is untouched in the event log.
+
+Steps that call tools are folded too, with two rules: only **turns that already ended** are judged (the current turn is left alone), and the step is replaced together with its `tool/result` nodes — replacing half of a pair breaks it. The note keeps each call's name, argument head and result head, so the folded step still tells you what it did.
+
+**Hard stop** (`stop.enabled`): while the model is still streaming, once one sentence reaches 25 occurrences or 20% of the reply, call `agent.cancel` and end the turn. It uses the host's cancel with `keepInbox`, otherwise queued messages get dropped too (measured).
+
+Both thresholds live in the config. They are off by default because they rewrite history.
+
+The criteria here are an independent implementation; the idea was inspired by [walksls/dsh-degeneration-kit](https://github.com/walksls/dsh-degeneration-kit), no code was copied.
+
+The host interface used by the hard stop (`agent.cancel` needs `keepInbox`, otherwise queued messages get cleared too; the shape of the stream frames) was verified against that project's implementation.
+
 ## Running it next to thinking-guard
 
 The two can be installed together without fighting over the same step:
