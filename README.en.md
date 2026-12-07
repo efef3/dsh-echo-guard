@@ -29,7 +29,7 @@ The event log is never modified, so "what the model remembers" and "what the log
 
 ## What it does not do
 
-- **It does not fold** whole repeated blocks. That is thinking-guard's job in [dsh-degeneration-kit](https://github.com/walksls/dsh-degeneration-kit). The two can run together: this plugin only touches **pure-reasoning steps with no tool calls**, leaving steps with tool calls to the other one, so they never rewrite the same node.
+- **It does not hide whole blocks.** Dedupe (optional, off by default) only drops repeated sentences and keeps the first occurrence; the rest of the reasoning stays as written. Hiding whole steps is thinking-guard's approach in [dsh-degeneration-kit](https://github.com/walksls/dsh-degeneration-kit), not this plugin's.
 - **It does not save money.** Removing a handful of characters barely changes token count (90–97% remains). Its value is stopping the history from teaching the model to keep looping.
 
 ## Install
@@ -142,16 +142,16 @@ The criteria here are an independent implementation; the idea was inspired by [w
 
 The host interface used by the hard stop (`agent.cancel` needs `keepInbox`, otherwise queued messages get cleared too; the shape of the stream frames) was verified against that project's implementation.
 
-## Running it next to thinking-guard (reread this since 0.5.3)
+## Running it next to thinking-guard (reread this since 0.5.4)
 
-Before 0.5.3 the split was simple: this one handled reasoning-only steps, that one handled the repeated-sentence folding. **That is no longer true** — 0.5.3 folds steps that carry tool calls too (only on turns that already ended), so both plugins look at the same step now.
+Before 0.5.4 the split was simple: this one handled reasoning-only steps, that one handled repeated-sentence folding. **That is no longer true** — this plugin now handles steps that carry tool calls as well (only on turns that already ended), and the other one touches the same step, so both look at the same block.
 
-They can still coexist, but only with these rules:
+They can coexist, but only with these rules:
 
-1. **Enable folding on one side only.** With both folding, they race for the same message: each checks `stillOnSurface` before writing, but both decide inside the same pre-step, so the second write may hit a node the first one already replaced — either the write fails or you get a duplicate. Keep `echo-guard`'s `fold.enabled` false (stripping only), or turn off folding in `thinking-guard` (`foldSessions`). **Not both.**
+1. **Enable the repeat handling on one side only.** This plugin's dedupe (`dedupe.enabled`) and thinking-guard's folding (`foldSessions`) both deal with "the same sentence written over and over". With both on they race for the same message: each checks `stillOnSurface` before writing, but both decide inside the same pre-step, so the second write may hit a node the first one already replaced — the write fails, or you get a duplicate. **One side only.**
 2. **Stripping collides too.** Same guard, same caveat. Prefer one side: this plugin keeps `replaceRole: assistant`, while upstream `thinking-guard` writes `user` — steps it folds or strips read back to the model as "the user said it".
 3. **Receipts do not stack**: both default to zero-width, so you will not see two visible lines. If you make one visible, do not change the other.
-4. **Which plugin wrote it**: message id prefixes `echo-guard-` / `echo-guard-fold-` / `thinking-guard-rewrite-`.
+4. **Which plugin wrote it**: message id prefixes `echo-guard-` / `echo-guard-dedupe-` / `thinking-guard-`.
 
 In one line: **the features overlap now; do not expect them to divide the work — pick one as the primary and switch the other's matching feature off.**
 
@@ -255,7 +255,9 @@ Verified on 2026-12-05 with:
   - the other session's file was never written (`onlySessions` respected).
 - Unit tests: `node --test test/core.test.mjs` — 10 cases pass.
 
-**Not verified**: the case where both this plugin and thinking-guard match the same step. They do not overlap by design (steps with tool calls are skipped here), but that scenario was not exercised.
+**Both installed, same step: not exercised.** Since 0.5.4 both sides can touch the same step (stripping and dedupe each have their own criteria), so the old "each handles its own steps" split is gone. The pre-write check (is this step still on the surface) catches most of it, but both plugins decide inside the same pre-step, so there is a window: by the time the second one writes, the first may have already replaced it. The result is either a failed write or a duplicate replacement.
+
+So: enable the matching feature on one side only. If you do run both, look for `跳过（已被替换）` in the log — that means they collided.
 
 ## Limitations
 
