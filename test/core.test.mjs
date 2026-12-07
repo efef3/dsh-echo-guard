@@ -213,3 +213,23 @@ test('回执：没有可带的思考就只回一行（卡片不展开也不碍�
   assert.equal(text, '清掉 1 个字：好×1（seq 7）。原文还在会话日志里。')
   assert.ok(!text.includes('\n'))
 })
+
+test('破折号后面的「嗯」「好」整段删，连破折号一起', () => {
+  const cases = [
+    ['「尾巴的事我记着」——嗯。', '「尾巴的事我记着」'],
+    ['这样就行——好。', '这样就行'],
+    ['——好。', '']
+  ]
+  for (const [src, want] of cases) {
+    const r = stripFillers(src, ['好', '嗯'])
+    assert.equal(r.text, want, src)
+    assert.equal(r.removed, 1, src)
+  }
+})
+
+test('整段删不动引号里的', () => {
+  const s = '「——嗯。」'
+  const r = stripFillers(s, ['好', '嗯'])
+  assert.equal(r.text, s)
+  assert.equal(r.removed, 0)
+})
