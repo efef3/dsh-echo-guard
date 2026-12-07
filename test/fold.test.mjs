@@ -1,6 +1,6 @@
 ﻿import test from 'node:test'
 import assert from 'node:assert/strict'
-import { sentences, normalize, findRepeat, foldBody, foldBodyWithCalls, planFoldSpan, describeCall, describeResult, FOLD_DEFAULTS } from '../lib/fold.mjs'
+import { sentences, normalize, findRepeat, foldBody, foldBodyWithCalls, planFoldSpan, describeCall, describeResult, dedupeRepeats, FOLD_DEFAULTS } from '../lib/fold.mjs'
 import { createWatcher, STOP_DEFAULTS } from '../lib/stop.mjs'
 
 test('切句：按句末标点和换行，逗号不切', () => {
@@ -125,4 +125,37 @@ test('带工具调用的折叠说明：有次数、有占比、有每次调用',
   assert.ok(body.includes('工具调用：'))
   assert.ok(body.includes('1. bash'))
   assert.ok(body.includes('2. read'))
+})
+
+test('去重：重复的句子只留第一处，其余原样', () => {
+  const src = '好，先看这句。那就这样。那就这样。那就这样。那就这样。那就这样。那就这样。正文继续。'
+  const r = dedupeRepeats(src, { minRepeats: 5 })
+  assert.equal(r.text, '好，先看这句。那就这样。正文继续。')
+  assert.equal(r.removed, 5)
+})
+
+test('去重：不够次数不动', () => {
+  const src = '那就这样。那就这样。那就这样。正文。'
+  const r = dedupeRepeats(src, { minRepeats: 5 })
+  assert.equal(r.text, src)
+  assert.equal(r.removed, 0)
+})
+
+test('去重：每句都不一样就不动', () => {
+  const src = '甲。乙。丙。丁。戊。己。'
+  assert.equal(dedupeRepeats(src, { minRepeats: 2 }).removed, 0)
+})
+
+test('去重：两句话各重复五次，各留一处', () => {
+  const src = '甲。甲。甲。甲。甲。乙。乙。乙。乙。乙。'
+  const r = dedupeRepeats(src, { minRepeats: 5 })
+  assert.equal(r.text, '甲。乙。')
+  assert.equal(r.removed, 8)
+})
+
+test('去重：换行保留，不会把段落并成一行', () => {
+  const src = '甲。\n\n甲。\n\n甲。\n\n甲。\n\n甲。\n\n收尾。'
+  const r = dedupeRepeats(src, { minRepeats: 5 })
+  assert.ok(r.text.includes('\n'))
+  assert.equal(r.removed, 4)
 })
