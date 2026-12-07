@@ -1,6 +1,6 @@
 {
   "name": "dsh-echo-guard",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Strips filler-word bursts out of the model-visible reasoning history — and can fold a step that loops. DSH plugin.",
   "type": "module",
   "main": "lib/index.mjs",
