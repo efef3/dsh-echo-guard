@@ -214,6 +214,25 @@ test('回执：没有可带的思考就只回一行（卡片不展开也不碍�
   assert.ok(!text.includes('\n'))
 })
 
+test('删完收尾：整行只剩收束词或标点的，整行删', () => {
+  const a = stripFillers('嗯，好。', ['好', '嗯'])
+  assert.equal(a.text, '')
+  assert.ok(a.removed > 0)
+  const b = stripFillers('好，用。', ['好', '嗯'], ['用'])
+  assert.equal(b.text, '')
+})
+
+test('原文自己带的空引号不删', () => {
+  const s = '这是（「」那个字）的续集'
+  const r = stripFillers(s, ['好', '嗯'])
+  assert.equal(r.text, s)
+})
+
+test('删完收尾不碰正常句子', () => {
+  const r = stripFillers('好，我试试。', ['好', '嗯'])
+  assert.equal(r.text, '我试试。')
+})
+
 test('破折号后面的「嗯」「好」整段删，连破折号一起', () => {
   const cases = [
     ['「尾巴的事我记着」——嗯。', '「尾巴的事我记着」'],
