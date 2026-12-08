@@ -91,5 +91,16 @@
         # 只换正文、思考原样、只肯写 assistant；清完把文件改名 .done。
         # oneShotFile: "C:\\Users\\you\\.dsh\\oneshot-rewrites.json"
 
+        # ── 0.6.1 新增 ───────────────────────────────────────────
+        # 删字统计（默认不记）。填了路径才累加：最近 7 天删了多少字、命中多少步、
+        # 哪类字最多。用 /echo-guard-stats 看。
+        # statsFile: "C:\\Users\\you\\.dsh\\echo-guard-stats.json"
+
+        # 启动时查一次宿主补丁还在不在（默认开，只读不改）。
+        # 升级 DSH 会把三处补丁冲掉，查出来会写进日志和 /echo-guard-status。
+        hostCheck: true
+        # 体检缓存放哪（留空 = ~/.dsh/echo-guard-host.json；asar 没变就不重扫）。
+        # hostCheckCache: "C:\\Users\\you\\.dsh\\echo-guard-host.json"
+
         # 日志（每次命中一条）
         # debugFile: "./echo-guard.log"
