@@ -1,6 +1,6 @@
 ﻿{
   "name": "dsh-echo-guard",
-  "version": "0.6.3",
+  "version": "0.6.5",
   "description": "Strips filler-word bursts out of the model-visible reasoning history — and can fold a step that loops. DSH plugin.",
   "type": "module",
   "main": "lib/index.mjs",
@@ -18,7 +18,15 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test test/core.test.mjs test/fold.test.mjs test/write.test.mjs test/words.test.mjs test/leak.test.mjs test/oneshot.test.mjs test/host-check.test.mjs test/stats.test.mjs test/integration.test.mjs test/stopclean.test.mjs test/opener.test.mjs"
+    "test": "node --test test/core.test.mjs test/fold.test.mjs test/write.test.mjs test/words.test.mjs test/leak.test.mjs test/oneshot.test.mjs test/host-check.test.mjs test/stats.test.mjs test/integration.test.mjs test/stopclean.test.mjs test/opener.test.mjs test/defaults.test.mjs"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh": ">=0.2.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=22.19.0"

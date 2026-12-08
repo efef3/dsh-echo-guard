@@ -1,4 +1,4 @@
-﻿- insert:
+- insert:
     - id: echo-guard
       name: dsh-echo-guard
       # agents：要读 agent.session；commands：0.2.0 起的 /strip-last 手动清靠它注册。
@@ -54,18 +54,19 @@
         #   "assistant"  要宿主补丁（tools/patch-host.mjs）；字删了，署名还是本人。
         replaceRole: "user"
 
-        # ── 0.5.4 新增两档，默认都关 ──────────────────────────────
-        # 去重：同一句重复太多次时，只留第一处，后面的删掉；其余原文照录。
+        # ── 0.5.4 两档，0.6.4 起默认开 ─────────────────────────────
+        # 去重：同一句重复 ≥5 次时，只留第一处，后面的删掉；其余原文照录。
         # 注意：它不藏整段、不加说明。带工具调用的步也照样处理——工具调用块原样保留。
-        # 默认关。只在“已经过去的轮次”上动手，当前这一轮不碰。
+        # 只在“已经过去的轮次”上动手，当前这一轮不碰。不想要就 enabled: false。
         dedupe:
-          enabled: false
+          enabled: true
           minRepeats: 5
 
         # 急停：模型还在往外吐的时候发现它打转，直接中止这一轮（agent.cancel）。
-        # 默认关。开了以后会用宿主的 cancel 接口，带 keepInbox 保住排队消息。
+        # 判据很保守：同一句 25 次、或占尾部 20%。会用宿主的 cancel 接口，
+        # 带 keepInbox 保住排队消息。不想要就 enabled: false。
         stop:
-          enabled: false
+          enabled: true
           minRepeats: 25
           minShare: 0.2
           minChars: 400
