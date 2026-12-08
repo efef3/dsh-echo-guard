@@ -1,4 +1,4 @@
-- insert:
+﻿- insert:
     - id: echo-guard
       name: dsh-echo-guard
       # agents：要读 agent.session；commands：0.2.0 起的 /strip-last 手动清靠它注册。
@@ -70,6 +70,8 @@
           minShare: 0.2
           minChars: 400
           checkEvery: 200
+          # 0.6.2：掐完之后，下一轮第一步把那条消息里的重复收掉（默认开）。
+          # cleanup: false
 
         # 手动「清上一轮」（0.2.0）：斜杠命令 /strip-last 一直挂着；
         # 要给别的进程（比如手机上的门）用，就填一个请求文件的绝对路径。
