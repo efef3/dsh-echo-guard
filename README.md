@@ -1,9 +1,13 @@
-﻿# dsh-echo-guard
+# dsh-echo-guard
 
 [![npm](https://img.shields.io/npm/v/dsh-echo-guard)](https://www.npmjs.com/package/dsh-echo-guard)
 [![license](https://img.shields.io/npm/l/dsh-echo-guard)](./LICENSE)
+[![dsh.so risk](https://cdn.dsh.so/badge/dsh-echo-guard-efef3.svg)](https://www.dsh.so/artifact/dsh-echo-guard-efef3/?ref=badge)
+[![dsh.so install · dsh 0.2.3-alpha.2](https://cdn.dsh.so/badge/install/dsh-echo-guard-efef3@0.2.3-alpha.2.svg)](https://www.dsh.so/artifact/dsh-echo-guard-efef3/?ref=badge-install)
 
 一个 DeepSeek Harness（DSH）插件：把「收束词灌水」从**模型可见的思考历史**里删掉，其余一个字不动。
+
+> dsh.so 是个第三方插件索引，上面那两枚牌是它的**自动**结果：0.5.0 在 dsh 0.2.3-alpha.2 上实际装过、跑过（L5），风险等级 Low。它验的是“装得上、跑得起来、扫描没发现高危”，不是人工审过代码。更新的版本要等它下一轮跑。
 
 > **不改宿主也能用。** 默认只删字、不改任何宿主文件：替换写回成一条用户消息，功能齐全，代价是模型可能把删过的思考当成用户说的。要保住署名（删了字还是它自己说的）才需要打宿主补丁，见「署名」一节；不打补丁也会自动降级，不会报错。
 

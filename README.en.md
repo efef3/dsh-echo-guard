@@ -2,6 +2,10 @@
 
 [![npm](https://img.shields.io/npm/v/dsh-echo-guard)](https://www.npmjs.com/package/dsh-echo-guard)
 [![license](https://img.shields.io/npm/l/dsh-echo-guard)](./LICENSE)
+[![dsh.so risk](https://cdn.dsh.so/badge/dsh-echo-guard-efef3.svg)](https://www.dsh.so/artifact/dsh-echo-guard-efef3/?ref=badge)
+[![dsh.so install · dsh 0.2.3-alpha.2](https://cdn.dsh.so/badge/install/dsh-echo-guard-efef3@0.2.3-alpha.2.svg)](https://www.dsh.so/artifact/dsh-echo-guard-efef3/?ref=badge-install)
+
+> Those two dsh.so badges are **automated** results from a third-party registry, not a human audit: 0.5.0 installed and ran on dsh 0.2.3-alpha.2 (L5), risk level Low. Newer versions wait for its next run.
 
 A DeepSeek Harness (DSH) plugin that removes filler-word flooding from the **model-visible reasoning history** — and leaves everything else verbatim.
 
