@@ -39,9 +39,15 @@ When filler words appear ≥ N times (default 5) in one reasoning block:
 
 The event log is never modified, so "what the model remembers" and "what the log says" can both be true.
 
+0.6.0 adds two more features, both off by default and independent of the above:
+
+- **Report-only scan for leaked plans** (`leakReport`): the model occasionally writes its "list a few candidates, then pick one" scratchpad into the reply the user reads, typically as prose English inside a Chinese body (`Hmm — …`, `Maybe simpler:`). When enabled, each turn scans new reply bodies and appends one report line per hit (time, seq, first 200 chars). **It changes nothing.**
+- **Rewrite one message by seq** (`oneShotFile`): after reading the report you write a small JSON naming the seq and the one line to keep; on the next step the plugin replaces that body, keeps the reasoning, keeps authorship, and renames the request file to `.done`. It only writes `assistant` — if the host declines, nothing is written at all.
 ## What it does not do
 
 - **It does not hide whole blocks.** Dedupe (optional, off by default) only drops repeated sentences and keeps the first occurrence; the rest of the reasoning stays as written. Hiding whole steps is thinking-guard's approach in [dsh-degeneration-kit](https://github.com/walksls/dsh-degeneration-kit), not this plugin's.
+- **It does not clean leaked plans automatically.** When the plan leaks into the reply body it only reports; deciding which line to keep needs a human, and an automatic cut would get it wrong.
+- **It does not touch compaction summaries.** A summary is edited text, not raw reasoning, and these rules barely match it. Cleaning summary leftovers is a different tool's job (see the session-detox comparison above).
 - **It does not save money.** Removing a handful of characters barely changes token count (90–97% remains). Its value is stopping the history from teaching the model to keep looping.
 
 ## Install
@@ -316,6 +322,31 @@ On the next step the body of that message is replaced with the text you gave; th
 Two guards: it only writes `assistant` — if the host declines (no patch) nothing is written at all, never a silent downgrade to "the user said it"; and it only touches a message still on the visible surface.
 
 Why not automatic: choosing what to keep needs judgement (usually the last line, sometimes the first), and a wrong cut is worse than a report.
+## Changelog
+
+| Version | What changed | Why |
+|---|---|---|
+| 0.1.0 | First release: strip filler bursts, keep everything else verbatim | — |
+| 0.2.0 | Per-word thresholds; manual "strip last turn" plus a request-file entry | 「好」 and 「嗯」 differ a lot in density; one shared threshold misfires |
+| 0.3.0 | Configurable `replaceRole`; ships the host patch so replacements can be written as `assistant` | As `user`, the model reads stripped reasoning as something the user said |
+| 0.3.1 | With the assistant role, reasoning and spoken text go into separate blocks | Otherwise the UI reads the whole scratchpad out as the reply |
+| 0.4.0 | Fall back to `user` when `assistant` is refused, and stop retrying; check the step is still on the surface before writing | DSH upgrades overwrite the patch; another plugin may already have replaced the step |
+| 0.4.1 | Default receipt is zero-width and flush against the text | A visible receipt left an empty line above the reasoning |
+| 0.5.0 | Two exemptions (quoted 「…」 is never deleted; `嗯，` + content is kept); one-line startup self-check | Quotes hold candidate wording she is still weighing |
+| 0.5.1 | Sentence mode `sentenceFillers` | 「用。」 has to be judged as a whole line |
+| 0.5.2 | Optional dedupe and hard stop, both off | Room for looping and mid-stream interruption without changing defaults |
+| 0.5.3 | Steps with tool calls are handled — settled turns only, replaced together with their results | Half a pair leaves "a result with no call", which the host rejects |
+| 0.5.4 | Folding became dedupe: keep the first occurrence, hide nothing | Hiding the whole block was too aggressive |
+| 0.5.5 | Re-ship `lib/core.mjs`, `tools/`, `LICENSE` | 0.5.2–0.5.4 tarballs were missing files and failed to load |
+| 0.5.6 | The receipt lists how many of each filler were removed; the command card expands to the rewritten reasoning | "removed 3 characters" says nothing about correctness |
+| 0.5.7 | 嗯/好 standing alone after an em dash go together with the dash and its punctuation | Deleting only the character left a dangling dash and broke the sentence |
+| 0.5.8 | Writes are queued and land once the step is open | Writing outside a step made DSH's token meter fail compaction with `has no matching step/start` |
+| 0.5.9 | English words follow the Chinese rules (standalone `GOOD`, `good.` after a dash, case-insensitive); the draft-line cap keeps the newest two | English thinking produced whole-line `GOOD`; `用：` lines kept copying themselves |
+| 0.5.10 | Host patch merged into one command: find `app.asar`, apply all three edits, self-check | Hand-editing offsets was error-prone |
+| 0.5.11 | README corrected (stale "11 conditions") | It no longer matched the script |
+| 0.5.12 | Post-pass: drop lines that are only fillers or only punctuation; stop stripping empty 「」 that was already in the text | A 333-sample audit found residues like 「嗯」 and 「。」 |
+| 0.5.13 | `tools\一键打补丁.cmd` for Windows double-click; "30-second start" section | Fewer people need a terminal |
+| 0.6.0 | Report-only scan for leaked plans; rewrite one body by seq; only downgrade `assistant` when the role is refused; single-message rewrites pass one source seq | Plans do leak into reply bodies (34 of 9327 in one old session); the last two are bugs found in the field |
 ## Version and testing
 
 **Version 0.6.0.** (0.1.0 → 0.2.0: per-word thresholds; manual `/strip-last` and request-file entry. 0.2.0 → 0.2.1: `OK` and `let me go` added to the default filler list. 0.2.1 → 0.3.0: configurable `replaceRole`; with the host patch, replacements can be written back as `assistant`, so authorship is preserved. Ships `tools/patch-host.mjs`. 0.3.0 → 0.3.1: with the assistant role, the stripped reasoning goes into a `reasoning` block and the spoken text into a `text` block. 0.3.1 → 0.4.0: fall back to `user` when the host rejects an `assistant` write; skip a step another plugin already replaced; ship `tools/check-receipt.mjs`. 0.4.0 → 0.4.1: the default receipt is zero-width and sits flush against the text. 0.4.1 → 0.4.2: README gains the "next to thinking-guard" and "notes for plugin authors" sections, and states that upstream `thinking-guard` still writes `user`. 0.4.2 → 0.4.3: notes that pressing the manual pass while a turn is running is refused, and why. 0.4.3 → 0.5.0: two exemptions (quoted 「…」 is never deleted; `嗯，` followed by content is kept) and a one-line startup self-check in the log. 0.5.0 → 0.5.1: sentence mode `sentenceFillers` (chars that are a closing marker on their own, e.g. 「用。」). 0.5.1 → 0.5.2: optional dedupe and hard stop, both off by default. 0.5.3: steps with tool calls are handled too — settled turns only, replaced together with their tool results. 0.5.4: folding became dedupe — a sentence repeated ≥5 times keeps only its first occurrence; nothing is hidden. 0.5.5: the package ships `lib/core.mjs`, `tools/`, and `LICENSE` again — 0.5.2–0.5.4 tarballs were missing them, which made the plugin fail to load. 0.5.6: the receipt lists how many of each filler were removed, and the command card expands to show the rewritten reasoning. 0.5.7: 嗯/好 standing alone after an em dash are removed together with the dash and the trailing punctuation (`「尾巴的事我记着」——嗯。` → `「尾巴的事我记着」`), instead of leaving a dangling dash. 0.5.8: writes are queued and land only after the step has started — writing an assistant message outside a step made DSH token meter fail compaction with has no matching step/start; the manual pass therefore takes effect on the next step. Historical entries left by older versions cannot be repaired here: use the host patch or a new session. 0.5.9: English filler words follow the same rules as the Chinese ones (a standalone GOOD or a dash-led good., case-insensitive; good point inside a phrase is left alone), and draft lines are capped — both 用： and USE: count, keeping only the last two. 0.5.10: the host patch ships as one command — it locates app.asar, applies all three edits (two for authorship, one for token meter) and self-checks; it stops and asks for a path when no DSH or several installs are found. 0.5.11: README cleanup — the stale "11 conditions" and "refuses to write when the count does not match" wording now matches the 0.5.10 script. 0.5.12: a final cleanup pass after deletion — a line left holding only a filler char (好/嗯/用) or only punctuation is dropped instead of surviving as a fragment ("嗯", "。"); empty 「」 that was already in the text is no longer removed. 0.5.13: ships `tools\一键打补丁.cmd`, a double-click host patcher for Windows (finds DSH, applies the three edits, asks you to restart); README gains a 30-second start. 0.6.0: adds a report-only scan for plans leaking into the reply body (`leakReport`, off by default, writes nothing but a report) and a request-file entry for rewriting one body by seq (`oneShotFile`; assistant-only, reasoning untouched, cleanup you decide); an `assistant` write rejected for a malformed request no longer disables assistant writes for the rest of the process; single-message rewrites pass exactly one source seq (the host rejects duplicates).)
