@@ -122,3 +122,52 @@ for (const h of hits.slice(0, Math.max(0, samples))) {
   console.log(`  改后：…${a.slice(from, i + 80).replace(/\n/g, ' ⏎ ')}`)
 }
 console.log('\n只打印，不改任何文件。')
+
+// ── 词表建议（0.6.6）：整行只有一个短词的那些，按次数排出来 ────────────────
+if (args.includes('--suggest')) {
+  const words = new Map()
+  let blocks = 0
+  for (const line of readLines(file)) {
+    let e
+    try { e = JSON.parse(line) } catch { continue }
+    if (e.type !== 'assistant/message') continue
+    const content = e.data?.message?.content
+    if (!Array.isArray(content)) continue
+    const idx = content.findIndex((b) => b && b.type === 'reasoning' && typeof b.text === 'string')
+    if (idx < 0) continue
+    blocks += 1
+    const seen = new Set()
+    for (const raw of content[idx].text.split('\n')) {
+      const t = raw.trim().replace(/[。．.!！?？,，、;；:：]+$/u, '').trim()
+      if (t === '' || t.length > 6) continue
+      const isCJK = /^[\u4e00-\u9fff]{1,3}$/u.test(t)
+      const isLatin = /^[A-Za-z][A-Za-z']{0,12}(?: [A-Za-z']{1,12}){0,2}$/u.test(t)
+      if (!isCJK && !isLatin) continue
+      const key = t.toLowerCase()
+      const rec = words.get(key) ?? { word: t, count: 0, blocks: 0 }
+      rec.count += 1
+      if (!seen.has(key)) { seen.add(key); rec.blocks += 1 }
+      words.set(key, rec)
+    }
+  }
+  const ranked = [...words.values()].sort((a, b) => b.count - a.count).slice(0, 15)
+  console.log('\n## 词表建议：整行只有一个短词的高频项')
+  console.log('')
+  if (ranked.length === 0) {
+    console.log('没找到整行只有一个短词的情况。')
+  } else {
+    console.log('| 词 | 出现次数 | 涉及多少条思考 |')
+    console.log('|---|---|---|')
+    for (const r of ranked) console.log(`| ${r.word} | ${r.count} | ${r.blocks} / ${blocks} |`)
+    console.log('')
+    // 结构标记不是口头禅，别推荐（她那种 Draft/Final/Plan 是流程词）
+    const STRUCT = new Set(['draft', 'final', 'plan', 'answer', 'steps', 'short', 'warm', 'note', 'reply', 'say', 'ask', 'output', 'run', 'todo', 'next', '选', '短', '草稿', '正文'])
+    const cand = ranked.filter((r) => r.count >= 3 && r.blocks >= 2 && r.blocks / blocks < 0.5 && !STRUCT.has(r.word.toLowerCase()))
+    if (cand.length > 0) {
+      console.log('看着像口头禅的候选（出现 ≥3 次、分布在多条思考里、又不是每条都有）：')
+      console.log(`  fillers: [${cand.map((r) => JSON.stringify(r.word)).join(', ')}]`)
+      console.log('挑你要的，别整行照抄——「对」「行」「是」这种有实际意思，删了会改话。')
+    }
+  }
+}
+
