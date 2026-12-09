@@ -1,4 +1,4 @@
-﻿# dsh-echo-guard
+# dsh-echo-guard
 
 [![npm](https://img.shields.io/npm/v/dsh-echo-guard)](https://www.npmjs.com/package/dsh-echo-guard)
 [![license](https://img.shields.io/npm/l/dsh-echo-guard)](./LICENSE)
@@ -101,17 +101,19 @@ DSH 只让插件往后追加消息，不让改原来那条。想让她“读到�
 ## 测试与发版
 
 ```bash
-npm test                          # 104 条
+npm test                          # 117 条
 node tools/release-check.mjs      # 发版前自查：版本号、测试、yml 默认值、README、包内容、语法
 ```
 
 ## 改版记录
 
-当前版本 0.7.0。
+当前版本 0.7.1。
 
 | 版本 | 改了什么 |
 |---|---|
-| 0.7.0 | 支持多字词（好嘞／嗯嗯／got it）；`audit --suggest` 从你自己的会话里挑词表；新增 `release-check` |`n| 0.6.5 | 修 `cordis.patch.yml` 里两处 `enabled: false`——会盖掉代码的新默认值 |
+| 0.7.1 | 引号里的字不删（「」、""、“”都护）；引号只剩一半时也不删；删完行尾不再留落单的分号；「？！」不再被压成「？」 |
+| 0.7.0 | 支持多字词（好嘞／嗯嗯／got it）；`audit --suggest` 从你自己的会话里挑词表；新增 `release-check` |
+| 0.6.5 | 修 `cordis.patch.yml` 里两处 `enabled: false`——会盖掉代码的新默认值 |
 | 0.6.4 | 去重／急停／整行 GOOD 默认打开；新增 `tools/audit.mjs`、失败记账、`peerDependencies`（dsh ≥0.2）；收紧英文词规则只认整行和行尾 |
 | 0.6.3 | 一行一个「嗯，」连到 3 次以上不再豁免 |
 | 0.6.2 | 急停掐完之后，下一轮第一步清掉那段重复 |

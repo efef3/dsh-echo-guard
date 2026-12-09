@@ -1,4 +1,4 @@
-﻿# dsh-echo-guard
+# dsh-echo-guard
 
 [![npm](https://img.shields.io/npm/v/dsh-echo-guard)](https://www.npmjs.com/package/dsh-echo-guard)
 [![license](https://img.shields.io/npm/l/dsh-echo-guard)](./LICENSE)
@@ -97,17 +97,19 @@ DSH only lets a plugin append messages, never rewrite one. To change what the mo
 ## Test and release
 
 ```bash
-npm test                          # 104 tests
+npm test                          # 117 tests
 node tools/release-check.mjs      # version, tests, yml defaults, README, tarball, syntax
 ```
 
 ## Changelog
 
-Version 0.7.0.
+Version 0.7.1.
 
 | Version | What changed |
 |---|---|
-| 0.7.0 | Multi-character fillers (好嘞 / 嗯嗯 / got it); `audit --suggest` picks a word list from your own session; `release-check` added |`n| 0.6.5 | Fix two `enabled: false` entries in `cordis.patch.yml` that overrode the new defaults |
+| 0.7.1 | Fillers inside quotes are left alone (「」, "" and “”); a half quote pair also blocks deletion; no dangling semicolon at line end; 「？！」 is no longer collapsed to 「？」 |
+| 0.7.0 | Multi-character fillers (好嘞 / 嗯嗯 / got it); `audit --suggest` picks a word list from your own session; `release-check` added |
+| 0.6.5 | Fix two `enabled: false` entries in `cordis.patch.yml` that overrode the new defaults |
 | 0.6.4 | Dedupe / hard stop / whole-line GOOD on by default; `tools/audit.mjs`; write failures counted; `peerDependencies` (dsh ≥0.2); English word rule tightened to whole-line and line-end |
 | 0.6.3 | A line-initial 「嗯，」 repeated three or more times is no longer exempt |
 | 0.6.2 | After a hard stop, the next turn cleans the repeated lines out |
