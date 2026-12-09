@@ -33,7 +33,7 @@ node tools/audit.mjs "C:\Users\you\.dsh\sessions\...\session.v4.jsonl.zstd"
 
 Read-only. Prints how many reasoning steps were audited, how many would be hit, the average kept characters, and before/after excerpts.
 
-On one real session (8,313 steps, a conversation over a month long): **1,389 hits (16.7%)**, average kept **94.2%** — a few characters per step.
+On one real session (8,313 steps, a conversation over a month long): **1,389 hits (16.7%)**, average kept **94.2%** — a few characters per step.`n`n`--suggest` ranks whole-line short tokens and prints a ready-to-paste `fillers` list (for that session: `["Good", "好", "用", "Do it", "Hmm"]`); structural markers such as Draft/Final/Plan are filtered out.
 
 ## What it does
 
@@ -45,7 +45,7 @@ When any of these fires, it acts; everything else is kept verbatim:
 | one sentence repeated ≥5 times | on | keep the first occurrence only; hide nothing, add no note |
 | a whole line of `GOOD`, or a trailing `good.` | on | delete it; a mid-sentence `good, consistent` stays |
 | more than two 「用：」 / `USE:` draft lines | on | keep the newest two |
-| a line-initial 「嗯，」 three or more times | on | drop the opener, keep the content |
+| a line-initial 「嗯，」 three or more times | on | drop the opener, keep the content |`n| your own words, including multi-character ones (「好嘞」, 「嗯嗯」, `got it`) | off | deleted only when they stand alone; pick them with `audit --suggest` |
 | the same sentence 25 times while streaming | on | cancel the turn; the next turn's first step cleans the repeats out |
 | a plan/scratchpad leaking into the reply body | off | **report only, not a character changed** |
 
@@ -103,11 +103,11 @@ node tools/release-check.mjs      # version, tests, yml defaults, README, tarbal
 
 ## Changelog
 
-Version 0.6.5.
+Version 0.7.0.
 
 | Version | What changed |
 |---|---|
-| 0.6.5 | Fix two `enabled: false` entries in `cordis.patch.yml` that overrode the new defaults |
+| 0.7.0 | Multi-character fillers (好嘞 / 嗯嗯 / got it); `audit --suggest` picks a word list from your own session; `release-check` added |`n| 0.6.5 | Fix two `enabled: false` entries in `cordis.patch.yml` that overrode the new defaults |
 | 0.6.4 | Dedupe / hard stop / whole-line GOOD on by default; `tools/audit.mjs`; write failures counted; `peerDependencies` (dsh ≥0.2); English word rule tightened to whole-line and line-end |
 | 0.6.3 | A line-initial 「嗯，」 repeated three or more times is no longer exempt |
 | 0.6.2 | After a hard stop, the next turn cleans the repeated lines out |
